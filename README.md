@@ -10,6 +10,28 @@ Built for CSYE 7200 Big-Data Systems Engineering Using Scala (Fall 2026, Prof. R
 
 **Status:** milestones M1–M5 are done and released (`v0.1-ingest` to `v0.5-live-monitor`), plus the "if we finish on time" extras: analyst hours, SAR-style summaries, a rule-engine actor, live features identical to Spark, checking your own file, and analyst triage. Remaining: M6, the write-up and demo.
 
+**Contents:** [Results](#headline-results-hi-small-test-days-sep-710-never-seen-in-training) · [Dashboard](#the-live-dashboard) · [Acceptance criteria](#acceptance-criteria-from-the-proposal) · [Data](#data) · [How it works](#how-it-works) · [Run it](#run-it) · [Project layout](#project-layout)
+
+## Quick start
+
+```bash
+sbt test                                  # 111 tests, no data needed
+```
+
+With HI-Small downloaded into `data/raw/` (see [data/README.md](data/README.md)), the shortest path to the live dashboard is six batch programs, then the monitor. In the sbt shell:
+
+```
+batch/runMain aml.batch.IngestMain
+batch/runMain aml.batch.FeaturesMain
+batch/runMain aml.batch.GraphFeaturesMain
+batch/runMain aml.batch.Stage1Main
+batch/runMain aml.batch.ModelExportMain
+batch/runMain aml.batch.ReplayExportMain
+monitor/runMain aml.monitor.LiveDashboard
+```
+
+Then open http://127.0.0.1:8080.
+
 ## Headline results (HI-Small test days, Sep 7–10, never seen in training)
 
 | | Result |
@@ -40,6 +62,10 @@ An analyst's console, served by Akka HTTP, with alerts pushed as server-sent eve
 - **Model vs. rules:** a rule-engine actor checks every payment against `rules/aml.rules`, beside the model.
 - **Your file:** drop any CSV in IBM's format; all 34 features are computed live, with no Spark.
 - Light and dark themes; works on a phone.
+
+The API, the actors and the keyboard shortcuts are in [monitor/README.md](monitor/README.md).
+
+**A three-minute demo:** let the replay run and watch the figures fill in; drag the threshold and see precision and alerts a day change; open an alert and read its reasons; escalate it; open its case and copy the SAR-style summary; press `/` and look up one of its accounts; show model against rules; finally upload a CSV of your own and watch it scored with features computed live.
 
 ## Acceptance criteria from the proposal
 
@@ -102,11 +128,11 @@ flowchart LR
 
 ## Run it
 
-You need JDK 17 and sbt (or IntelliJ IDEA with the Scala plugin).
+You need JDK 17 and sbt (or IntelliJ IDEA with the Scala plugin), and about 8 GB of memory for Spark.
 
-1. Download the data into `data/raw/` (it's not committed): `HI-Small_Trans.csv` and `HI-Small_Patterns.txt` from IBM's dataset, and Elliptic's three CSV files into `data/raw/elliptic/`.
+1. Download the data into `data/raw/` (it's not committed), as [data/README.md](data/README.md) describes.
 2. `sbt test`
-3. In the sbt shell, one per line:
+3. In the sbt shell, one per line. [batch/README.md](batch/README.md) says what each program reads, writes and reports:
 
 ```
 batch/runMain aml.batch.IngestMain
@@ -128,11 +154,13 @@ monitor/runMain aml.monitor.LiveDashboard
 
 ## Project layout
 
-| Module | What's in it | Main libraries |
-|---|---|---|
-| `common` | Rules DSL, reasons, cases, the plain-Scala model and feature engine, IBM CSV reader | Scala parser combinators |
-| `batch` | Ingest, features, models, checks | Spark 4.0.1 (SQL, MLlib), TableParser |
-| `monitor` | Live monitor, actors, dashboard | Akka 2.8.8 typed actors and Streams, Akka HTTP |
+| Module | What's in it | Main libraries | Tests |
+|---|---|---|---|
+| [`common`](common/README.md) | Rules DSL, reasons, cases, the plain-Scala model and feature engine, IBM CSV reader | Scala parser combinators | 38 |
+| [`batch`](batch/README.md) | Ingest, features, models, checks | Spark 4.0.1 (SQL, MLlib), TableParser | 52 |
+| [`monitor`](monitor/README.md) | Live monitor, actors, dashboard | Akka 2.8.8 typed actors and Streams, Akka HTTP | 21 |
+
+Also: [`rules/`](rules) holds the hand-written rules and the reasons, read on every run; [`docs/`](docs/README.md) the decisions and the data dictionary.
 
 Spark and Akka live in separate modules because their dependencies clash. [docs/decisions.md](docs/decisions.md) records 53 design decisions with their evidence; [docs/data.md](docs/data.md) describes every column of the cleaned data.
 
