@@ -3,289 +3,507 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live AML monitor</title>
+<title>AML monitor · live</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233358E0'/%3E%3Ccircle cx='10' cy='11' r='3.2' fill='white'/%3E%3Ccircle cx='22' cy='11' r='3.2' fill='white'/%3E%3Ccircle cx='16' cy='22' r='3.2' fill='%23FF6B6B'/%3E%3Cpath d='M10 11L22 11L16 22Z' fill='none' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E">
+<script>
+  // Choose the theme before the page paints, so it never flashes
+  (function () {
+    let t = null;
+    try { t = localStorage.getItem('aml-theme'); } catch (e) {}
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 <style>
   :root {
-    --page: #F5F6F8;
-    --paper: #FFFFFF;
-    --ink: #1F2328;
-    --muted: #5E6773;
-    --rule: #DCE0E5;
-    --soft: #EEF1F4;
-    --accent: #1F5FBF;
-    --accent-soft: #E6EEFA;
-    --laundering: #C0262D;
-    --laundering-soft: #FBEAEA;
-    --alarm: #98A1AB;
-    --bar: #C5CCD4;
+    --page: #F4F6F9;
+    --panel: #FFFFFF;
+    --panel-2: #F8FAFC;
+    --ink: #151A22;
+    --ink-2: #3A4350;
+    --muted: #6A7482;
+    --rule: #E1E5EB;
+    --rule-strong: #CBD2DB;
+    --hover: #F1F4F8;
+    --accent: #3358E0;
+    --accent-ink: #2747BF;
+    --accent-soft: #E9EEFD;
+    --real: #D63341;
+    --real-soft: #FCEBED;
+    --alarm: #96A0AD;
+    --alarm-soft: #EEF1F4;
+    --escalated: #C2700A;
+    --escalated-soft: #FDF1E1;
+    --dismissed: #7A8492;
+    --reviewed: #1E8A5A;
+    --reviewed-soft: #E4F5EC;
+    --bar: #C9D1DB;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .06);
+    --shadow-lg: 0 12px 32px rgba(16, 24, 40, .16);
+    --radius: 12px;
+    --sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --serif: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     color-scheme: light;
   }
+  [data-theme=dark] {
+    --page: #0C0F14;
+    --panel: #141920;
+    --panel-2: #10141A;
+    --ink: #E7EBF1;
+    --ink-2: #C3CAD4;
+    --muted: #8C96A4;
+    --rule: #242B35;
+    --rule-strong: #333C48;
+    --hover: #1B212A;
+    --accent: #6F8CFF;
+    --accent-ink: #93A9FF;
+    --accent-soft: #1C2440;
+    --real: #FF5C69;
+    --real-soft: #3A1A1F;
+    --alarm: #6F7987;
+    --alarm-soft: #1E242C;
+    --escalated: #F2A33A;
+    --escalated-soft: #3A2A12;
+    --dismissed: #7E8896;
+    --reviewed: #3CC48A;
+    --reviewed-soft: #12301F;
+    --bar: #36404D;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    --shadow-lg: 0 16px 40px rgba(0, 0, 0, .55);
+    color-scheme: dark;
+  }
+
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--page); color: var(--ink); }
-  body { font-family: var(--sans); font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; }
-  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 clamp(16px, 3.5vw, 40px); }
-  h1, h2, h3 { font-family: var(--serif); font-weight: 700; margin: 0; letter-spacing: -0.005em; }
-  h1 { font-size: 30px; line-height: 1.15; }
-  h2 { font-size: 20px; line-height: 1.25; }
-  h3 { font-size: 17px; line-height: 1.3; }
+  body { font-family: var(--sans); font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, h4 { margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  h2 { font-size: 15px; }
+  h3 { font-size: 14px; }
   p { margin: 0; }
   .muted { color: var(--muted); }
-  .small { font-size: 13px; }
+  .small { font-size: 12.5px; }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+  [hidden] { display: none !important; }
 
-  button {
-    font: inherit; font-weight: 550; color: var(--accent); background: var(--paper);
-    border: 1px solid var(--rule); border-radius: 7px; padding: 6px 13px; cursor: pointer;
+  button, .btn {
+    font: inherit; font-size: 13px; font-weight: 550; color: var(--ink); background: var(--panel);
+    border: 1px solid var(--rule-strong); border-radius: 8px; padding: 6px 12px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; line-height: 1.3; transition: background .12s, border-color .12s;
   }
-  button:hover { border-color: var(--accent); }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
-  button.primary:hover { background: #1A51A3; }
-  button:disabled { color: var(--muted); background: var(--soft); border-color: var(--rule); cursor: default; }
-  button:focus-visible, input:focus-visible, .term:focus-visible, [tabindex]:focus-visible {
-    outline: 2px solid var(--accent); outline-offset: 2px;
-  }
+  button:hover { background: var(--hover); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); }
+  button.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  button.ghost:hover { background: var(--hover); color: var(--ink); }
+  button.icon { padding: 6px; width: 32px; height: 32px; justify-content: center; }
+  button:disabled { opacity: .5; cursor: default; }
+  button svg { width: 16px; height: 16px; flex: none; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--rule-strong); border-bottom-width: 2px; background: var(--panel-2); color: var(--ink-2); }
 
-  /* Explanations on hover or focus */
   .term { border-bottom: 1px dotted var(--muted); cursor: help; position: relative; }
   .term:hover::after, .term:focus::after {
-    content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 20;
-    width: max-content; max-width: 280px; padding: 8px 10px; border-radius: 6px;
-    background: var(--ink); color: #FFFFFF; font: 400 13px/1.45 var(--sans); white-space: normal; text-align: left;
+    content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 50;
+    width: max-content; max-width: 280px; padding: 8px 10px; border-radius: 8px; box-shadow: var(--shadow-lg);
+    background: #151A22; color: #fff; font: 400 12.5px/1.45 var(--sans); white-space: normal; text-align: left; letter-spacing: 0;
   }
 
-  /* Header */
-  header.top { padding: 26px 0 18px; display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-end; justify-content: space-between; }
-  header.top .intro { margin-top: 6px; color: var(--muted); max-width: 70ch; }
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .status { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: var(--paper); border: 1px solid var(--rule); font-weight: 550; }
-  .status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--alarm); }
-  .status.live .dot { background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
-  @keyframes pulse { 50% { opacity: 0.35; } }
-  @media (prefers-reduced-motion: reduce) { .status.live .dot { animation: none; } }
+  /* ---------- App bar ---------- */
+  .appbar { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--panel) 88%, transparent); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--rule); }
+  .appbar .in { display: flex; align-items: center; gap: 14px; padding: 10px 20px; max-width: 1680px; margin: 0 auto; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand .mark { width: 30px; height: 30px; flex: none; }
+  .brand .name { font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .brand .sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .search { position: relative; flex: 1; max-width: 420px; margin-left: auto; }
+  .search input { width: 100%; font: inherit; font-size: 13px; color: var(--ink); background: var(--panel-2); border: 1px solid var(--rule); border-radius: 9px; padding: 7px 34px 7px 32px; }
+  .search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .search > svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted); }
+  .search kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+  .bar-actions { display: flex; align-items: center; gap: 6px; }
+  .status { display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--rule); font-size: 12.5px; font-weight: 550; white-space: nowrap; max-width: 380px; overflow: hidden; text-overflow: ellipsis; }
+  .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--alarm); flex: none; }
+  .status.live .dot { background: #22C55E; box-shadow: 0 0 0 0 rgba(34, 197, 94, .6); animation: ping 1.8s ease-out infinite; }
+  .status.done .dot { background: var(--accent); }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .55); } 80%, 100% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); } }
+  @media (prefers-reduced-motion: reduce) { .status.live .dot { animation: none; } * { transition: none !important; } }
 
-  /* The hero band: the replay's clock, the controls, the strip and the figures */
-  .hero { background: var(--paper); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-  .hero .wrap { padding-top: 22px; padding-bottom: 20px; }
-  .hero-top { display: flex; flex-wrap: wrap; gap: 18px 32px; align-items: flex-end; justify-content: space-between; }
-  .clock { font-family: var(--serif); font-size: clamp(26px, 3.2vw, 38px); line-height: 1.1; font-weight: 700; }
-  .clock-note { color: var(--muted); margin-top: 4px; }
-  .controls { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: flex-end; }
-  .control { display: flex; flex-direction: column; gap: 3px; min-width: 220px; }
-  .control label { font-weight: 550; }
-  .control input[type=range] { width: 100%; accent-color: var(--accent); }
-  .control .hint { font-size: 13px; color: var(--muted); }
-  .control .row { display: flex; align-items: center; gap: 8px; }
-  .control .row button { padding: 3px 9px; font-size: 13px; }
-  .strip { margin-top: 18px; }
-  .strip canvas { display: block; width: 100%; height: 176px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+  @media (max-width: 760px) {
+    .appbar .in { flex-wrap: wrap; gap: 8px 10px; padding: 8px 12px; }
+    .brand .sub { display: none; }
+    .search { order: 5; flex-basis: 100%; max-width: none; }
+    .search kbd { display: none; }
+    .status { max-width: 150px; margin-left: auto; }
+    #openUpload span { display: none; }
+  }
+
+  .shell { max-width: 1680px; margin: 0 auto; padding: 16px 20px 28px; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+  .card-head .sub { color: var(--muted); font-size: 12.5px; }
+  .card-body { padding: 14px 16px; }
+
+  /* ---------- Replay control band ---------- */
+  .band { display: grid; grid-template-columns: minmax(240px, 1.1fr) auto minmax(220px, 1fr) minmax(280px, 1.3fr); gap: 18px 26px; align-items: center; padding: 14px 18px; }
+  .clock-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  .clock { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin-top: 2px; }
+  .clock-note { color: var(--muted); font-size: 12.5px; }
+  .play { width: 46px; height: 46px; border-radius: 50%; justify-content: center; padding: 0; }
+  .play svg { width: 20px; height: 20px; }
+  .control label { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+  .control label b { color: var(--ink); font-weight: 650; }
+  .control input[type=range] { width: 100%; accent-color: var(--accent); margin: 6px 0 2px; }
+  .control .hint { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .control .hint button { padding: 2px 8px; font-size: 12px; }
+  @media (max-width: 1100px) { .band { grid-template-columns: 1fr auto; } .band .control { grid-column: 1 / -1; } }
+
+  /* ---------- KPI tiles ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .kpi { padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 2px; position: relative; overflow: hidden; }
+  .kpi .label { font-size: 12px; color: var(--muted); font-weight: 550; display: flex; align-items: center; gap: 6px; }
+  .kpi .value { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+  .kpi .value.real { color: var(--real); }
+  .kpi .foot { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi svg.spark { position: absolute; right: 10px; top: 12px; width: 84px; height: 28px; opacity: .9; }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi svg.spark { display: none; } }
+
+  /* ---------- Activity chart ---------- */
+  .activity canvas { display: block; width: 100%; height: 150px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--muted); }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .swatch { width: 10px; height: 10px; border-radius: 2px; background: var(--bar); }
-  .swatch.real { border-radius: 50%; background: var(--laundering); }
+  .swatch.real { border-radius: 50%; background: var(--real); }
   .swatch.ring { border-radius: 50%; background: transparent; border: 1.5px solid var(--alarm); }
-  .figures { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 18px; border-top: 1px solid var(--rule); }
-  .figure { padding: 12px 16px 2px; border-left: 1px solid var(--rule); }
-  .figure:first-child { border-left: 0; padding-left: 0; }
-  .figure .value { font-size: 26px; font-weight: 600; line-height: 1.2; }
-  .figure .value.real { color: var(--laundering); }
-  .figure .label { color: var(--muted); font-size: 13px; }
-  @media (max-width: 900px) {
-    .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .figure, .figure:first-child { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); }
-  }
 
-  /* Below the hero */
-  main.wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 28px; align-items: start; padding-top: 26px; padding-bottom: 20px; }
-  @media (max-width: 1000px) { main.wrap { grid-template-columns: 1fr; } }
-  .panel-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
-  .segmented { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--paper); }
-  .segmented button { border: 0; border-radius: 0; padding: 5px 12px; font-size: 13px; color: var(--muted); background: transparent; }
-  .segmented button + button { border-left: 1px solid var(--rule); }
-  .segmented button[aria-pressed=true] { color: var(--accent); background: var(--accent-soft); }
+  /* ---------- Workspace ---------- */
+  .work { display: grid; grid-template-columns: minmax(330px, 4fr) minmax(0, 5.2fr) minmax(290px, 3.2fr); gap: 16px; align-items: start; }
+  @media (max-width: 1380px) { .work { grid-template-columns: minmax(320px, 5fr) minmax(0, 7fr); } .insights { grid-column: 1 / -1; display: grid !important; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } }
+  @media (max-width: 900px) { .work { grid-template-columns: 1fr; } .queue { position: static; max-height: 70vh; } .shell { padding: 12px; } }
 
-  .list { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+  .queue { display: flex; flex-direction: column; max-height: calc(100vh - 92px); position: sticky; top: 72px; }
+  .queue .tools { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+  .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--rule); border-radius: 8px; padding: 2px; gap: 2px; flex-wrap: wrap; }
+  .seg button { border: 0; background: transparent; padding: 4px 10px; font-size: 12.5px; color: var(--muted); border-radius: 6px; }
+  .seg button[aria-pressed=true] { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+  .seg button .n { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; min-height: 120px; }
   .list > li + li { border-top: 1px solid var(--rule); }
-  .row-button { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; background: transparent; color: var(--ink); font-weight: 400; padding: 12px 16px 12px 14px; border-left: 4px solid var(--laundering); }
-  .row-button.alarm { border-left-color: var(--alarm); }
-  .row-button:hover { background: var(--soft); }
-  .alert-top { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
-  .amount { font-size: 17px; font-weight: 650; }
-  .score { margin-left: auto; font-size: 13px; color: var(--muted); }
-  .score b { color: var(--ink); font-weight: 600; }
-  .accounts { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-  .chip { font-size: 12.5px; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--ink); }
-  .chip.more { color: var(--muted); background: transparent; border: 1px dashed var(--rule); }
-  .truth { margin-top: 6px; font-size: 13px; font-weight: 600; }
-  .truth.real { color: var(--laundering); }
-  .truth.alarm { color: var(--muted); }
-  .empty { padding: 22px 16px; color: var(--muted); background: var(--paper); border: 1px dashed var(--rule); border-radius: 10px; }
+  .row { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; background: transparent; color: var(--ink); font-weight: 400; padding: 10px 14px 10px 12px; border-left: 3px solid var(--real); }
+  .row.alarm { border-left-color: var(--alarm); }
+  .row.unlabelled { border-left-color: var(--accent); }
+  .row:hover { background: var(--hover); }
+  .row[aria-current=true] { background: var(--accent-soft); }
+  .row.fresh { animation: fresh 1.4s ease-out; }
+  @keyframes fresh { from { background: color-mix(in srgb, var(--accent) 22%, transparent); } }
+  .row .top { display: flex; align-items: baseline; gap: 8px; }
+  .row .amount { font-size: 15px; font-weight: 650; }
+  .row .meta { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .row .accts { font-family: var(--mono); font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+  .row .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .scorepill { font-size: 11.5px; font-weight: 650; padding: 1px 7px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--rule); color: var(--ink-2); }
+  .chip { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--rule); color: var(--ink-2); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .chip.dashed { border-style: dashed; color: var(--muted); background: transparent; }
+  .chip.real { background: var(--real-soft); border-color: transparent; color: var(--real); font-weight: 600; }
+  .chip.alarm { background: var(--alarm-soft); border-color: transparent; color: var(--muted); font-weight: 600; }
+  .badge { font-size: 11px; font-weight: 650; padding: 1px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: .03em; }
+  .badge.escalated { background: var(--escalated-soft); color: var(--escalated); }
+  .badge.dismissed { background: var(--alarm-soft); color: var(--dismissed); }
+  .badge.reviewed { background: var(--reviewed-soft); color: var(--reviewed); }
+  .empty { padding: 26px 18px; color: var(--muted); text-align: center; font-size: 13px; }
+  .empty svg { width: 34px; height: 34px; color: var(--rule-strong); display: block; margin: 0 auto 8px; }
+  @media (max-width: 760px) { .queue .foot > span { display: none; } }
+  .queue .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--muted); }
 
-  aside { display: flex; flex-direction: column; gap: 28px; }
-  .bars { display: flex; flex-direction: column; gap: 12px; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
-  .bar-row .bar-label { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; font-size: 14px; }
-  .bar-row .bar-label .name { font-weight: 550; }
-  .bar-row .bar-label .num { white-space: nowrap; color: var(--muted); font-size: 13px; }
-  .bar-row .bar-label .num b { color: var(--ink); font-size: 15px; }
-  .track { height: 10px; border-radius: 5px; background: var(--soft); margin-top: 4px; overflow: hidden; }
-  .fill { height: 100%; border-radius: 5px; background: var(--bar); }
+  /* ---------- Detail pane ---------- */
+  .detail { min-height: 420px; position: sticky; top: 72px; max-height: calc(100vh - 92px); display: flex; flex-direction: column; }
+  .detail .scroll { overflow-y: auto; padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+  .detail .head { display: flex; align-items: flex-start; gap: 12px; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--rule); }
+  .detail .head h2 { font-size: 17px; }
+  .detail .head .crumbs { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .detail .close { display: none; }
+  @media (max-width: 900px) {
+    .detail { position: fixed; inset: auto 0 0 0; top: 10vh; max-height: none; z-index: 40; border-radius: 16px 16px 0 0; box-shadow: var(--shadow-lg); transform: translateY(105%); transition: transform .22s ease; }
+    .detail.open { transform: none; }
+    .detail .close { display: inline-flex; }
+  }
+  .hero-amt { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+  .hero-amt .big { font-size: 30px; font-weight: 750; letter-spacing: -0.02em; line-height: 1; }
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; background: var(--panel-2); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; }
+  .flow .acct { min-width: 0; }
+  .flow .acct .k { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+  .flow .acct button { font-family: var(--mono); font-size: 12.5px; padding: 3px 7px; margin-top: 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+  .flow .arrow { color: var(--muted); text-align: center; font-size: 12px; }
+  .flow .arrow svg { width: 40px; height: 16px; display: block; margin: 0 auto; }
+  .flow .acct.to { text-align: right; }
+  .flow .acct.to button { margin-left: auto; }
+  .gauge { display: flex; flex-direction: column; gap: 4px; min-width: 200px; flex: 1; }
+  .gauge .track { position: relative; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--reviewed) 0%, #E5B53A 60%, var(--real) 100%); opacity: .9; }
+  .gauge .pin { position: absolute; top: -4px; width: 3px; height: 16px; border-radius: 2px; background: var(--ink); transform: translateX(-1px); }
+  .gauge .thr { position: absolute; top: -2px; width: 0; height: 12px; border-left: 2px dashed var(--panel); }
+  .gauge .lbl { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+  .section-title { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 650; margin-bottom: 8px; }
+  .reasons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .reasons li { display: grid; grid-template-columns: 1fr 110px; gap: 4px 14px; align-items: center; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel-2); }
+  .reasons .t { font-weight: 600; }
+  .reasons .lift { font-size: 12px; color: var(--muted); text-align: right; }
+  .reasons .lift b { color: var(--ink); font-size: 13px; }
+  .reasons .lb { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; }
+  .reasons .lb i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+  table.facts { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.facts td { padding: 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  table.facts td:last-child { text-align: right; font-weight: 600; padding-left: 12px; white-space: nowrap; }
+  table.facts tr:last-child td { border-bottom: 0; }
+  .truth { padding: 10px 12px; border-radius: 10px; font-weight: 600; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+  .truth.real { background: var(--real-soft); color: var(--real); }
+  .truth.alarm { background: var(--alarm-soft); color: var(--muted); }
+  .triage { border: 1px solid var(--rule); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--panel-2); }
+  .triage .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .triage .btns button[data-s=escalated][aria-pressed=true] { background: var(--escalated); border-color: var(--escalated); color: #fff; }
+  .triage .btns button[data-s=reviewed][aria-pressed=true] { background: var(--reviewed); border-color: var(--reviewed); color: #fff; }
+  .triage .btns button[data-s=dismissed][aria-pressed=true] { background: var(--dismissed); border-color: var(--dismissed); color: #fff; }
+  .triage textarea { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; resize: vertical; min-height: 56px; }
+  .triage textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .network { border: 1px solid var(--rule); border-radius: 12px; background: var(--panel-2); overflow: hidden; }
+  .network svg { display: block; width: 100%; height: auto; }
+  .sar { border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .sar dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 18px; margin: 0; font-size: 13px; }
+  .sar dt { color: var(--muted); }
+  .sar dd { margin: 0; font-weight: 550; }
+  .sar .narrative { font-family: var(--serif); font-size: 15px; line-height: 1.6; border-left: 3px solid var(--accent); padding: 2px 0 2px 14px; color: var(--ink-2); }
+  .stats3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .stat { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; background: var(--panel-2); }
+  .stat .v { font-size: 19px; font-weight: 700; }
+  .stat .l { font-size: 12px; color: var(--muted); }
+  table.grid { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.grid th, table.grid td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  table.grid th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  table.grid td.num, table.grid th.num { text-align: right; }
+  table.grid tbody tr { cursor: pointer; }
+  table.grid tbody tr:hover { background: var(--hover); }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; }
+  .welcome { display: flex; flex-direction: column; gap: 14px; }
+  .welcome .big { font-size: 20px; font-weight: 700; letter-spacing: -0.015em; }
+  .tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .tip { border: 1px solid var(--rule); border-radius: 10px; padding: 12px; background: var(--panel-2); }
+  .tip strong { display: block; margin-bottom: 2px; }
+  .tip p { font-size: 12.5px; color: var(--muted); }
+  .keys { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 12.5px; color: var(--ink-2); align-items: center; }
+
+  /* ---------- Insights ---------- */
+  .insights { display: flex; flex-direction: column; gap: 16px; }
+  .bars { display: flex; flex-direction: column; gap: 12px; }
+  .bar-row .bl { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; font-size: 13px; }
+  .bar-row .bl .name { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-row .bl .num { white-space: nowrap; color: var(--muted); font-size: 12px; }
+  .bar-row .bl .num b { color: var(--ink); font-size: 13.5px; }
+  .track { height: 8px; border-radius: 4px; background: var(--hover); margin-top: 4px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 4px; background: var(--bar); transition: width .4s ease; }
   .bar-row.model .fill { background: var(--accent); }
   .bar-row.model .name { color: var(--accent); }
-  .shape-row { display: flex; gap: 12px; align-items: center; }
-  .shape-row svg { flex: none; width: 54px; height: 36px; }
-  .shape-row .name { font-weight: 600; }
-  .shape-row .why { font-size: 13px; color: var(--muted); }
+  .callout { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12.5px; font-weight: 550; }
+  .callout b { font-size: 20px; font-weight: 750; letter-spacing: -0.02em; }
+  .case-row { display: flex; gap: 12px; align-items: center; }
+  .case-row svg { flex: none; width: 52px; height: 36px; }
+  .case-row .name { font-weight: 600; font-size: 13px; }
+  .case-row .why { font-size: 12px; color: var(--muted); }
+  .case-row .mini { margin-left: auto; text-align: right; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .case-row .mini b { display: block; color: var(--ink); font-size: 13px; }
+  .card .list.cases { max-height: 420px; }
 
-  footer { color: var(--muted); font-size: 13px; padding: 10px 0 40px; max-width: 90ch; }
-  .example { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.5; margin: 0; padding: 10px 12px;
-    background: var(--page); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; white-space: pre; }
-  .upload-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .upload-error { color: var(--laundering); }
+  footer { color: var(--muted); font-size: 12px; max-width: 1680px; margin: 0 auto; padding: 0 20px 36px; }
+  footer p { max-width: 110ch; }
 
-  /* Windows */
-  dialog { width: min(860px, 94vw); max-height: 90vh; border: 1px solid var(--rule); border-radius: 12px; padding: 0; color: var(--ink); background: var(--paper); }
-  dialog::backdrop { background: rgba(20, 24, 30, 0.38); }
-  .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--rule); position: sticky; top: 0; background: var(--paper); z-index: 5; }
-  .dialog-body { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 16px; }
-  .dialog-body table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  .dialog-body th, .dialog-body td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  .dialog-body th { color: var(--muted); font-weight: 550; }
-  .dialog-body .num { text-align: right; white-space: nowrap; }
-  .facts td:last-child { text-align: right; font-weight: 600; }
-  .reasons { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
-  .network { border: 1px solid var(--rule); border-radius: 10px; background: var(--page); }
-  .network svg { display: block; width: 100%; }
-  .sar { border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; background: var(--paper); }
-  .sar dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0; font-size: 14px; }
-  .sar dt { color: var(--muted); }
-  .sar dd { margin: 0; }
-  .sar .narrative { font-family: var(--serif); font-size: 16px; line-height: 1.6; border-left: 3px solid var(--rule); padding-left: 14px; max-width: 72ch; }
-  .sar button { align-self: flex-start; }
-  .guide ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 75ch; }
-  .schemes { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
-  .scheme { border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; background: var(--page); }
-  .scheme svg { display: block; width: 100%; height: 64px; }
+  /* ---------- Dialogs ---------- */
+  dialog { width: min(880px, 94vw); max-height: 90vh; border: 1px solid var(--rule); border-radius: 16px; padding: 0; color: var(--ink); background: var(--panel); box-shadow: var(--shadow-lg); }
+  dialog::backdrop { background: rgba(10, 14, 20, .5); backdrop-filter: blur(2px); }
+  .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--rule); position: sticky; top: 0; background: var(--panel); z-index: 5; }
+  .dialog-head h2 { font-size: 17px; }
+  .dialog-body { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .guide ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .schemes { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .scheme { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; background: var(--panel-2); }
+  .scheme svg { display: block; width: 100%; height: 60px; }
   .scheme strong { display: block; margin-top: 6px; }
-  .scheme p { font-size: 13px; color: var(--muted); }
+  .scheme p { font-size: 12.5px; color: var(--muted); }
   .terms { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
   .terms dt { font-weight: 600; }
   .terms dd { margin: 0; color: var(--muted); }
+  .example { font-family: var(--mono); font-size: 11.5px; line-height: 1.5; margin: 0; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; white-space: pre; }
+  .drop { border: 2px dashed var(--rule-strong); border-radius: 12px; padding: 22px; text-align: center; color: var(--muted); cursor: pointer; transition: border-color .12s, background .12s; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .drop strong { color: var(--ink); display: block; font-size: 14px; margin-bottom: 2px; }
+  .upload-error { color: var(--real); }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; background: #151A22; color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 13px; box-shadow: var(--shadow-lg); transition: opacity .18s, transform .18s; z-index: 60; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
 
-<header class="wrap top">
-  <div>
-    <h1>Live AML monitor</h1>
-    <p class="intro">Every payment is checked the moment it arrives. Suspicious ones become alerts, each explained, and alerts that share accounts are grouped into cases for an analyst.</p>
-  </div>
-  <div class="actions">
-    <span class="status" id="status"><span class="dot"></span><span id="statusText">Connecting to the monitor…</span></span>
-    <button id="openUpload" type="button">Check your own file</button>
-    <button id="openGuide" type="button">How to read this page</button>
-    <button id="stop" type="button">Stop the monitor</button>
+<header class="appbar">
+  <div class="in">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#3358E0"/><path d="M10 11L22 11L16 22Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-opacity=".7"/><circle cx="10" cy="11" r="3.2" fill="#fff"/><circle cx="22" cy="11" r="3.2" fill="#fff"/><circle cx="16" cy="22" r="3.2" fill="#FF6B6B"/></svg>
+      <div style="min-width:0">
+        <div class="name">AML Scheme Detection</div>
+        <div class="sub" id="sourceLabel">Live transaction monitor</div>
+      </div>
+    </div>
+    <label class="search" for="q">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Look up an account, or filter alerts…" autocomplete="off" aria-label="Look up an account">
+      <kbd>/</kbd>
+    </label>
+    <span class="status" id="status" role="status"><span class="dot"></span><span id="statusText">Connecting…</span></span>
+    <div class="bar-actions">
+      <button id="openUpload" type="button" title="Check a file of your own">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13V3M6 7l4-4 4 4M4 13v3h12v-3"/></svg><span>Your file</span>
+      </button>
+      <button id="openGuide" class="icon ghost" type="button" title="How to read this page" aria-label="How to read this page">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M7.8 7.6a2.3 2.3 0 0 1 4.4.9c0 1.6-2.2 1.9-2.2 3.3"/><circle cx="10" cy="14.4" r=".6" fill="currentColor"/></svg>
+      </button>
+      <button id="theme" class="icon ghost" type="button" title="Light or dark" aria-label="Switch between light and dark">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M16 12.5A6.5 6.5 0 0 1 7.5 4a6.5 6.5 0 1 0 8.5 8.5z"/></svg>
+      </button>
+      <button id="stop" class="icon ghost" type="button" title="Stop the monitor" aria-label="Stop the monitor">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 3v7"/><path d="M5.6 5.8a6.2 6.2 0 1 0 8.8 0"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
-<section class="hero" aria-label="The replay, live">
-  <div class="wrap">
-    <div class="hero-top">
-      <div>
-        <div class="clock" id="clock">Waiting for the first payment</div>
-        <p class="clock-note" id="clockNote">The time inside the replay of IBM’s simulated bank payments.</p>
-      </div>
-      <div class="controls" aria-label="Controls">
-        <button id="pause" class="primary" type="button">Pause</button>
-        <div class="control">
-          <label for="speed">Speed: <span id="speedLabel">20,000</span> payments a second</label>
-          <input id="speed" type="range" min="1000" max="100000" step="1000" value="20000">
-        </div>
-        <div class="control">
-          <label for="threshold"><span class="term" tabindex="0" data-tip="The model scores every payment from 0 to 1. Payments scoring at or above this threshold become alerts.">Alert threshold</span>: <span id="thresholdLabel">–</span></label>
-          <div class="row">
-            <input id="threshold" type="range" min="0.5" max="0.999" step="0.001" value="0.943">
-            <button id="resetThreshold" type="button">Reset</button>
-          </div>
-          <span class="hint" id="since">Higher means fewer alerts, more of them real.</span>
-        </div>
-      </div>
-    </div>
+<div class="shell">
 
-    <div class="strip">
-      <canvas id="strip" aria-label="Payments checked each hour over the last 24 hours of the replay, with alerts marked above"></canvas>
+  <section class="card band" aria-label="The replay">
+    <div>
+      <div class="clock-label">Replay clock</div>
+      <div class="clock" id="clock">Waiting for the first payment</div>
+      <p class="clock-note" id="clockNote">Time inside IBM’s simulated bank payments.</p>
+    </div>
+    <button id="pause" class="primary play" type="button" aria-label="Pause" title="Pause or resume (space)"></button>
+    <div class="control">
+      <label for="speed"><span>Speed</span><span><b id="speedLabel">20,000</b> payments/s</span></label>
+      <input id="speed" type="range" min="1000" max="100000" step="1000" value="20000">
+      <div class="hint"><span id="speedNow">Measuring…</span></div>
+    </div>
+    <div class="control">
+      <label for="threshold"><span class="term" tabindex="0" data-tip="The model scores every payment from 0 to 1. Payments scoring at or above this threshold become alerts. Lower it to catch more laundering, at the cost of more false alarms.">Alert threshold</span><b id="thresholdLabel">–</b></label>
+      <input id="threshold" type="range" min="0.5" max="0.999" step="0.001" value="0.943">
+      <div class="hint"><span id="since">Higher means fewer alerts, more of them real.</span><button id="resetThreshold" type="button">Reset</button></div>
+    </div>
+  </section>
+
+  <section class="kpis" aria-label="Running totals">
+    <div class="card kpi"><div class="label">Payments checked</div><div class="value" id="payments">0</div><div class="foot" id="paymentsFoot">–</div><svg class="spark" id="sparkSpeed" aria-hidden="true"></svg></div>
+    <div class="card kpi"><div class="label">Alerts raised</div><div class="value" id="alertCount">0</div><div class="foot" id="alertsPerDay">–</div><svg class="spark" id="sparkAlerts" aria-hidden="true"></svg></div>
+    <div class="card kpi"><div class="label"><span class="term" tabindex="0" data-tip="Out of all alerts, the share that really were laundering. Analysts have limited time, so this should be high. Rule-based systems are often below 5%.">Precision</span></div><div class="value real" id="precision">–</div><div class="foot">alerts that were real laundering</div><svg class="spark" id="sparkPrecision" aria-hidden="true"></svg></div>
+    <div class="card kpi"><div class="label"><span class="term" tabindex="0" data-tip="Out of all the laundering payments so far, the share that became alerts.">Recall</span></div><div class="value" id="recall">–</div><div class="foot" id="recallFoot">laundering caught</div><svg class="spark" id="sparkRecall" aria-hidden="true"></svg></div>
+    <div class="card kpi"><div class="label"><span class="term" tabindex="0" data-tip="How long the monitor takes to score one payment with the 120 trees and explain it. 1 µs is a millionth of a second; the proposal's target was 50 ms.">Decision time</span></div><div class="value" id="micros">–</div><div class="foot">per payment · target 50 ms</div><svg class="spark" id="sparkMicros" aria-hidden="true"></svg></div>
+  </section>
+
+  <section class="card activity" aria-label="Activity over the last 24 hours">
+    <div class="card-head">
+      <h2>Last 24 hours of the replay</h2>
       <div class="legend">
         <span><span class="swatch"></span>Payments checked each hour</span>
-        <span><span class="swatch real"></span>Alert that was real laundering</span>
+        <span><span class="swatch real"></span>Alert, real laundering</span>
         <span><span class="swatch ring"></span>False alarm</span>
       </div>
     </div>
-
-    <div class="figures">
-      <div class="figure"><div class="value" id="payments">0</div><div class="label">Payments checked</div></div>
-      <div class="figure"><div class="value" id="alertCount">0</div><div class="label" id="alertsPerDay">Alerts</div></div>
-      <div class="figure"><div class="value real" id="precision">–</div><div class="label"><span class="term" tabindex="0" data-tip="Out of all alerts, the share that really were laundering. Analysts have limited time, so this should be high.">Alerts that were real laundering</span></div></div>
-      <div class="figure"><div class="value" id="recall">–</div><div class="label" id="recallLabel"><span class="term" tabindex="0" data-tip="Out of all the laundering payments so far, the share that became alerts.">Laundering caught</span></div></div>
-      <div class="figure"><div class="value" id="micros">–</div><div class="label"><span class="term" tabindex="0" data-tip="How long the monitor takes to score one payment and explain it. 1 µs is a millionth of a second.">Time to decide on a payment</span></div></div>
+    <div class="card-body" style="padding-top:8px;padding-bottom:8px">
+      <canvas id="strip" aria-label="Payments checked each hour over the last 24 hours of the replay, with alerts marked above"></canvas>
     </div>
-  </div>
-</section>
-
-<main class="wrap">
-  <section aria-labelledby="alerts-title">
-    <div class="panel-head">
-      <h2 id="alerts-title">Alerts, newest first</h2>
-      <div class="segmented" role="group" aria-label="Show">
-        <button type="button" data-filter="all" aria-pressed="true">All</button>
-        <button type="button" data-filter="real" aria-pressed="false">Laundering</button>
-        <button type="button" data-filter="alarm" aria-pressed="false">False alarms</button>
-      </div>
-    </div>
-    <p class="empty" id="noAlerts">No alerts yet. A payment appears here the moment its score reaches the alert threshold; click it to see why it was flagged.</p>
-    <ul class="list" id="alerts" hidden></ul>
   </section>
 
-  <aside>
-    <section aria-labelledby="rules-title">
-      <div class="panel-head">
-        <h2 id="rules-title">The model against the rules</h2>
+  <div class="work">
+
+    <section class="card queue" aria-labelledby="queueTitle">
+      <div class="card-head">
+        <h2 id="queueTitle">Alert queue</h2>
+        <span class="sub" id="queueCount">Newest first</span>
       </div>
-      <div class="bars" id="bars">
-        <p class="muted small">How many of each one’s alerts were real laundering. A rule-engine actor checks every payment against the hand-written rules banks have traditionally used, beside the model.</p>
+      <div class="tools">
+        <div class="seg" role="group" aria-label="Show by label" id="truthSeg">
+          <button type="button" data-truth="all" aria-pressed="true">All</button>
+          <button type="button" data-truth="real" aria-pressed="false">Laundering</button>
+          <button type="button" data-truth="alarm" aria-pressed="false">False alarms</button>
+        </div>
+        <div class="seg" role="group" aria-label="Show by triage" id="statusSeg">
+          <button type="button" data-status="all" aria-pressed="true">Any status</button>
+          <button type="button" data-status="open" aria-pressed="false">Open <span class="n" id="nOpen">0</span></button>
+          <button type="button" data-status="escalated" aria-pressed="false">Escalated <span class="n" id="nEscalated">0</span></button>
+          <button type="button" data-status="dismissed" aria-pressed="false">Dismissed <span class="n" id="nDismissed">0</span></button>
+        </div>
+      </div>
+      <div class="empty" id="noAlerts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0"/></svg>
+        <span id="noAlertsText">No alerts yet. A payment appears here the moment its score reaches the threshold.</span>
+      </div>
+      <ul class="list" id="alerts" hidden></ul>
+      <div class="foot">
+        <span><kbd>j</kbd> <kbd>k</kbd> move · <kbd>e</kbd> escalate · <kbd>d</kbd> dismiss · <kbd>r</kbd> reviewed</span>
+        <button id="exportTriage" class="ghost" type="button" title="Download your triage decisions as CSV">Export</button>
       </div>
     </section>
 
-    <section aria-labelledby="cases-title">
-      <div class="panel-head">
-        <h2 id="cases-title"><span class="term" tabindex="0" data-tip="Alerts that share an account within 3 days are grouped, because laundering moves money through several accounts. Each case is named by the shape of its payments.">Cases</span></h2>
-        <span class="muted small" id="casesTotal">None yet</span>
+    <section class="card detail" id="detail" aria-live="polite" aria-labelledby="detailTitle">
+      <div class="head">
+        <div style="min-width:0">
+          <div class="crumbs" id="detailCrumbs">Investigation</div>
+          <h2 id="detailTitle">Pick an alert to investigate</h2>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button id="detailBack" class="ghost" type="button" hidden>← Back</button>
+          <button id="closeDetail" class="close ghost icon" type="button" aria-label="Close">✕</button>
+        </div>
       </div>
-      <p class="empty" id="noCases">Cases form as alerts arrive. Click one for a suspicious activity summary and a drawing of its money.</p>
-      <ul class="list" id="cases" hidden></ul>
+      <div class="scroll" id="detailBody"></div>
     </section>
-  </aside>
-</main>
 
-<footer class="wrap">Whether an alert was real laundering is known only because this replays IBM’s labelled test days; a live system wouldn’t know. Scores come from the Stage 1 model’s 120 decision trees, run in plain Scala, and reasons from rules/reasons.rules, each with its <span class="term" tabindex="0" data-tip="How many times more common laundering was among past payments matching the reason than among all payments.">lift</span> measured on the training days.</footer>
+    <aside class="insights">
+      <section class="card" aria-labelledby="rulesTitle">
+        <div class="card-head"><h2 id="rulesTitle">Model vs. traditional rules</h2><span class="sub">live, same payments</span></div>
+        <div class="card-body bars" id="bars"><p class="muted small">A rule-engine actor checks every payment against the hand-written rules in <span class="mono">rules/aml.rules</span>, beside the model.</p></div>
+      </section>
+      <section class="card" aria-labelledby="casesTitle">
+        <div class="card-head">
+          <h2 id="casesTitle"><span class="term" tabindex="0" data-tip="Alerts that share an account within 3 days are grouped, because laundering moves money through several accounts. Each case is named by the shape of its payments.">Cases</span></h2>
+          <span class="sub" id="casesTotal">None yet</span>
+        </div>
+        <div class="empty" id="noCases">Cases form as alerts arrive. Each one gets a suspicious activity summary and a drawing of its money.</div>
+        <ul class="list cases" id="cases" hidden></ul>
+      </section>
+      <section class="card" aria-labelledby="mixTitle">
+        <div class="card-head"><h2 id="mixTitle">Schemes caught</h2><span class="sub" id="mixSub">from the labels</span></div>
+        <div class="card-body bars" id="mix"><p class="muted small">The scheme of each real laundering alert, from IBM’s labels.</p></div>
+      </section>
+    </aside>
+  </div>
+</div>
 
-<dialog id="detail" aria-labelledby="detailTitle">
-  <div class="dialog-head"><h2 id="detailTitle"></h2><button id="closeDetail" type="button">Close</button></div>
-  <div class="dialog-body" id="detailBody"></div>
-</dialog>
+<footer>
+  <p>Whether an alert was real laundering is known only because this replays IBM’s labelled test days; a live system wouldn’t know. Scores come from the Stage 1 model’s 120 decision trees, run in plain Scala without Spark; reasons from <span class="mono">rules/reasons.rules</span>, each with its <span class="term" tabindex="0" data-tip="How many times more common laundering was among past payments matching the reason than among all payments.">lift</span> measured on the training days. Triage decisions are saved in this browser only.</p>
+</footer>
 
 <dialog id="upload" aria-labelledby="uploadTitle">
-  <div class="dialog-head"><h2 id="uploadTitle">Check your own file</h2><button id="closeUpload" type="button">Close</button></div>
+  <div class="dialog-head"><h2 id="uploadTitle">Check your own file</h2><button id="closeUpload" class="ghost" type="button">Close</button></div>
   <div class="dialog-body">
-    <p>Choose a file of payments, and the monitor checks every one of them, live, exactly as it checks the replay: scores, reasons, cases and summaries, with each payment’s features worked out as it arrives. The file stays on this computer.</p>
-    <p class="muted small">It must be a CSV file in IBM’s format: the time, the sending bank and account, the receiving bank and account, the amount received and its currency, the amount paid and its currency, the payment format, and the laundering flag. The flag is optional; without it, the page can’t say which alerts were real. Up to 1.5 million payments.</p>
+    <p>The monitor checks every payment in the file live, exactly as it checks the replay: scores, reasons, cases and summaries, with each payment’s 34 features worked out as it arrives. The file stays on this computer.</p>
+    <label class="drop" id="drop" for="file">
+      <strong id="dropTitle">Drop a CSV file here, or click to choose one</strong>
+      <span id="dropNote">IBM’s format, up to 1.5 million payments</span>
+      <input type="file" id="file" accept=".csv,text/csv" hidden>
+    </label>
+    <p class="muted small">Columns: time, sending bank and account, receiving bank and account, amount received and its currency, amount paid and its currency, payment format, and an optional laundering flag. Without the flag, the page can’t say which alerts were real.</p>
     <pre class="example">Timestamp,From Bank,Account,To Bank,Account,Amount Received,Receiving Currency,Amount Paid,Payment Currency,Payment Format,Is Laundering
 2022/09/01 00:20,010,8000EBD30,010,8000EBD30,3195403.00,US Dollar,3195403.00,US Dollar,Reinvestment,0</pre>
-    <div class="upload-row">
-      <input type="file" id="file" accept=".csv,text/csv">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <button id="sendFile" class="primary" type="button" disabled>Check this file</button>
+      <button id="backToReplay" type="button">Back to the test days’ replay</button>
     </div>
     <p id="uploadStatus" class="muted" role="status"></p>
-    <p><button id="backToReplay" type="button">Go back to the test days’ replay</button></p>
   </div>
 </dialog>
 
@@ -294,15 +512,25 @@
   <div class="dialog-body">
     <p>A bank handles millions of payments a day, and a few are money laundering: criminals moving dirty money through accounts until it looks clean. Banks must find it and report it. This monitor replays four days of IBM’s simulated bank payments and checks each one as it arrives.</p>
     <ul>
-      <li><strong>The strip</strong> shows the last 24 hours of the replay: grey bars for payments, red dots for alerts that were laundering, grey rings for false alarms.</li>
-      <li><strong>Alerts</strong> are payments suspicious enough to show an analyst. Click one to see why it was flagged, and the facts behind it.</li>
-      <li><strong>Cases</strong> group alerts that share accounts. Click one for a suspicious activity summary, ready for a report, and a drawing of where the money went.</li>
-      <li><strong>The model against the rules</strong> compares the model with the fixed rules banks have traditionally used, live.</li>
+      <li><strong>The alert queue</strong> lists payments suspicious enough to show an analyst. Click one to see why it was flagged, then escalate, dismiss or mark it reviewed, with a note.</li>
+      <li><strong>Accounts</strong> are clickable everywhere: you get every alert that touched the account. The search box does the same.</li>
+      <li><strong>Cases</strong> group alerts that share accounts. Each has a suspicious activity summary, ready for a report, and a drawing of where the money went.</li>
+      <li><strong>Model vs. rules</strong> compares the model with the fixed rules banks have traditionally used, on the same payments, live.</li>
       <li><strong>The threshold</strong> is the trade-off every bank faces: lower it to catch more laundering, at the cost of more false alarms.</li>
-      <li><strong>Check your own file</strong> runs the monitor on any file of payments in IBM’s format, with every feature worked out live.</li>
+      <li><strong>Your file</strong> runs the monitor on any file of payments in IBM’s format, with every feature worked out live.</li>
     </ul>
     <h3>The 8 shapes laundering takes</h3>
     <div class="schemes" id="schemes"></div>
+    <h3>Keyboard</h3>
+    <div class="keys">
+      <kbd>/</kbd><span>Look up an account</span>
+      <kbd>space</kbd><span>Pause or resume the replay</span>
+      <span><kbd>j</kbd> <kbd>k</kbd></span><span>Next or previous alert</span>
+      <kbd>e</kbd><span>Escalate the open alert</span>
+      <kbd>d</kbd><span>Dismiss it</span>
+      <kbd>r</kbd><span>Mark it reviewed</span>
+      <kbd>Esc</kbd><span>Close the panel</span>
+    </div>
     <h3>Words on this page</h3>
     <dl class="terms">
       <dt>Score</dt><dd>The model’s estimate, from 0 to 1, that a payment is laundering.</dd>
@@ -310,19 +538,22 @@
       <dt>Reason</dt><dd>A plain-words explanation of an alert, such as “new payee”.</dd>
       <dt>Lift</dt><dd>How many times more common laundering was among past payments with that reason.</dd>
       <dt>Case</dt><dd>Connected alerts, investigated together.</dd>
-      <dt>SAR</dt><dd>A Suspicious Activity Report, which a bank files when it suspects laundering.</dd>
+      <dt>SAR</dt><dd>A Suspicious Activity Report, which a US bank files with FinCEN when it suspects laundering.</dd>
     </dl>
   </div>
 </dialog>
 
+<div class="toast" id="toast" role="status"></div>
+
 <script>
   const number = new Intl.NumberFormat('en-US');
+  const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
   const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
   const $ = id => document.getElementById(id);
   const SVGNS = 'http://www.w3.org/2000/svg';
-  const MaxAlerts = 80;
+  const MaxAlerts = 400;
 
-  // The 8 schemes, in plain words, with a small drawing of each
+  // ---------- The 8 schemes, in plain words, with a small drawing of each ----------
   const SCHEMES = {
     'FAN-OUT': { name: 'Fan-out', text: 'One account sends money to many accounts at once.',
       nodes: { a: [20, 40], b: [100, 8], c: [100, 30], d: [100, 52], e: [100, 74] }, edges: [['a', 'b'], ['a', 'c'], ['a', 'd'], ['a', 'e']] },
@@ -352,12 +583,13 @@
     ['senderMinutesSinceReceived', 'Minutes since the sender last received money', v => v >= 10080 ? 'Over a week, or never' : number.format(v)],
     ['receiverRecv24hParties', 'Different accounts that paid the receiver in the past day', v => number.format(v)],
     ['senderSent24hParties', 'Different accounts the sender paid in the past day', v => number.format(v)],
-    ['amountVsSenderAverage24h', 'This payment against the sender’s usual payment', v => v < 0 ? 'No earlier payments to compare' : `${v.toFixed(1)} times`],
+    ['amountVsSenderAverage24h', 'This payment against the sender’s usual payment', v => v < 0 ? 'No earlier payments' : `${v.toFixed(1)}×`],
     ['reciprocal7d', 'Payments from the receiver back to the sender in the past week', v => number.format(v)],
-    ['cyclePaths7d', 'Loops this payment closes, money returning in 3 steps', v => number.format(v)],
-    ['scatterGatherPaths7d', 'Other go-betweens carrying money from the same source to this receiver', v => number.format(v)]
+    ['cyclePaths7d', 'Loops this payment closes (money back in 3 steps)', v => number.format(v)],
+    ['scatterGatherPaths7d', 'Other go-betweens from the same source to this receiver', v => number.format(v)]
   ];
 
+  // ---------- Small helpers ----------
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -369,19 +601,46 @@
     Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v));
     return e;
   }
+  function button(text, cls, onClick) {
+    const b = el('button', cls, text); b.type = 'button';
+    if (onClick) b.addEventListener('click', onClick);
+    return b;
+  }
   const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const shortAccount = a => { const p = a.split('|'); return p[p.length - 1].slice(-5); };
+  const shortAccount = a => { const p = a.split('|'); return p[p.length - 1].slice(-6); };
+  const bankOf = a => { const p = a.split('|'); return p.length > 1 ? p[0] : ''; };
   const minuteOf = time => Math.floor(Date.parse(time.replace(' ', 'T') + ':00Z') / 60000);
   const sourceName = path => path.split('/').filter(Boolean).pop();
   const pct = (a, b, digits = 1) => b ? `${(100 * a / b).toFixed(digits)}%` : '–';
   const clockText = time => new Date(time.replace(' ', 'T') + ':00Z').toLocaleString('en-US',
-    { timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+    { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) + ' UTC';
+  const shortTime = time => time.slice(5).replace('-', '/');
+  function toast(text) {
+    const t = $('toast'); t.textContent = text; t.classList.add('show');
+    clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+  const ICON = {
+    play: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6 4l11 6-11 6z"/></svg>',
+    pause: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="3.5" height="12" rx="1"/><rect x="11.5" y="4" width="3.5" height="12" rx="1"/></svg>',
+    sun: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/></svg>',
+    moon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M16 12.5A6.5 6.5 0 0 1 7.5 4a6.5 6.5 0 1 0 8.5 8.5z"/></svg>'
+  };
 
-  // Arrows between two points, stopping at the circles' edges
-  function arrow(group, from, to, r, color, marker, title) {
+  // ---------- Theme ----------
+  function themeIcon() { $('theme').innerHTML = document.documentElement.dataset.theme === 'dark' ? ICON.sun : ICON.moon; }
+  themeIcon();
+  $('theme').addEventListener('click', () => {
+    const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('aml-theme', t); } catch (e) {}
+    themeIcon(); draw(); drawSparks(); rerenderDetail();
+  });
+
+  // ---------- Drawings ----------
+  function arrow(group, from, to, r, color, marker, title, width = 1.6) {
     const dx = to[0] - from[0], dy = to[1] - from[1], len = Math.hypot(dx, dy) || 1;
     const line = svg('line', { x1: from[0] + dx / len * r, y1: from[1] + dy / len * r, x2: to[0] - dx / len * (r + 3), y2: to[1] - dy / len * (r + 3),
-      stroke: color, 'stroke-width': 1.6, 'marker-end': `url(#${marker})` });
+      stroke: color, 'stroke-width': width, 'marker-end': `url(#${marker})`, 'stroke-linecap': 'round' });
     if (title) { const t = svg('title'); t.textContent = title; line.append(t); }
     group.append(line);
   }
@@ -391,28 +650,17 @@
     defs.append(m); root.append(defs);
   }
   let shapeIds = 0;
-  function shapeDrawing(key, label) {
+  function shapeDrawing(key, label, hot) {
     const s = SCHEMES[key] || SCHEMES.RANDOM, id = `shape-arrow-${shapeIds++}`;
+    const color = hot ? css('--real') : css('--muted');
     const root = svg('svg', { viewBox: '0 0 120 80', role: 'img', 'aria-label': label || s.name });
-    markers(root, id, css('--muted'));
+    markers(root, id, color);
     const g = svg('g');
-    s.edges.forEach(([a, b]) => arrow(g, s.nodes[a], s.nodes[b], 6, css('--muted'), id));
-    Object.values(s.nodes).forEach(([x, y]) => g.append(svg('circle', { cx: x, cy: y, r: 6, fill: css('--paper'), stroke: css('--ink'), 'stroke-width': 1.4 })));
+    s.edges.forEach(([a, b]) => arrow(g, s.nodes[a], s.nodes[b], 6, color, id));
+    Object.values(s.nodes).forEach(([x, y]) => g.append(svg('circle', { cx: x, cy: y, r: 6, fill: css('--panel'), stroke: css('--ink'), 'stroke-width': 1.4 })));
     root.append(g);
     return root;
   }
-
-  // The guide, with the 8 shapes; it opens by itself on a first visit
-  Object.entries(SCHEMES).forEach(([key, s]) => {
-    const box = el('div', 'scheme');
-    box.append(shapeDrawing(key), el('strong', null, s.name), el('p', null, s.text));
-    $('schemes').append(box);
-  });
-  $('openGuide').addEventListener('click', () => $('guide').showModal());
-  $('closeGuide').addEventListener('click', () => $('guide').close());
-  try {
-    if (!localStorage.getItem('aml-guide-seen')) { $('guide').showModal(); localStorage.setItem('aml-guide-seen', '1'); }
-  } catch (e) { /* no storage: the button still opens it */ }
 
   // A case's payments, laid out left to right in the order money flows, or round a circle if it loops
   function layout(payments) {
@@ -438,7 +686,7 @@
       order.forEach(n => edges.filter(e => e.from === n).forEach(e => layer.set(e.to, Math.max(layer.get(e.to), layer.get(n) + 1))));
       const layers = Math.max(...layer.values()) + 1;
       const columns = [...Array(layers)].map((_, i) => nodes.filter(n => layer.get(n) === i));
-      H = Math.max(170, Math.max(...columns.map(c => c.length)) * 48 + 40);
+      H = Math.max(180, Math.max(...columns.map(c => c.length)) * 52 + 40);
       columns.forEach((col, i) => col.forEach((n, j) => pos.set(n, [
         layers === 1 ? W / 2 : 70 + i * (W - 140) / (layers - 1), (j + 1) * H / (col.length + 1)])));
     } else {
@@ -447,32 +695,39 @@
       let n = nodes[0];
       while (n && !seen.has(n)) { ring.push(n); seen.add(n); n = next.get(n); }
       nodes.forEach(m => { if (!seen.has(m)) ring.push(m); });
-      H = 380;
-      const r = Math.min(150, 44 + ring.length * 12);
+      H = 400;
+      const r = Math.min(160, 50 + ring.length * 12);
       ring.forEach((m, i) => pos.set(m, [W / 2 + r * Math.cos(2 * Math.PI * i / ring.length - Math.PI / 2), H / 2 + r * Math.sin(2 * Math.PI * i / ring.length - Math.PI / 2)]));
     }
     return { nodes, edges, pos, W, H };
   }
 
-  function drawNetwork(payments) {
+  function drawNetwork(payments, focus) {
     const { nodes, edges, pos, W, H } = layout(payments);
     const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'The case drawn as a network of accounts' });
-    markers(root, 'net-real', css('--laundering'));
+    markers(root, 'net-real', css('--real'));
     markers(root, 'net-alarm', css('--alarm'));
+    markers(root, 'net-plain', css('--accent'));
     const g = svg('g');
+    const most = Math.max(1, ...edges.map(e => e.payments.reduce((s, p) => s + (p.amountUsd || 0), 0)));
     edges.forEach(e => {
       const real = e.payments.some(p => p.real);
       const total = e.payments.reduce((s, p) => s + (p.amountUsd || 0), 0);
-      arrow(g, pos.get(e.from), pos.get(e.to), 14, real ? css('--laundering') : css('--alarm'), real ? 'net-real' : 'net-alarm',
-        `${e.from} paid ${e.to}: ${e.payments.length} payment${e.payments.length > 1 ? 's' : ''}, ${dollars.format(total)}`);
+      const color = !labelled ? css('--accent') : real ? css('--real') : css('--alarm');
+      arrow(g, pos.get(e.from), pos.get(e.to), 16, color, !labelled ? 'net-plain' : real ? 'net-real' : 'net-alarm',
+        `${e.from} paid ${e.to}: ${e.payments.length} payment${e.payments.length > 1 ? 's' : ''}, ${dollars.format(total)}`, 1.4 + 2.6 * Math.sqrt(total / most));
     });
     nodes.forEach(n => {
       const [x, y] = pos.get(n);
-      const c = svg('circle', { cx: x, cy: y, r: 14, fill: css('--paper'), stroke: css('--ink'), 'stroke-width': 1.6 });
-      const t = svg('title'); t.textContent = n; c.append(t);
-      g.append(c);
-      if (nodes.length <= 24) {
-        const label = svg('text', { x, y: y + 29, 'text-anchor': 'middle', 'font-size': 12, fill: css('--muted') });
+      const isFocus = focus && n === focus;
+      const grp = svg('g', { style: 'cursor:pointer', tabindex: 0, role: 'button', 'aria-label': `Account ${n}` });
+      grp.append(svg('circle', { cx: x, cy: y, r: 16, fill: isFocus ? css('--accent-soft') : css('--panel'), stroke: isFocus ? css('--accent') : css('--ink'), 'stroke-width': isFocus ? 2.4 : 1.6 }));
+      const t = svg('title'); t.textContent = `${n} · click to look up`; grp.append(t);
+      grp.addEventListener('click', () => openAccount(n));
+      grp.addEventListener('keydown', ev => { if (ev.key === 'Enter') openAccount(n); });
+      g.append(grp);
+      if (nodes.length <= 26) {
+        const label = svg('text', { x, y: y + 31, 'text-anchor': 'middle', 'font-size': 11.5, fill: css('--muted'), 'font-family': css('--mono') });
         label.textContent = shortAccount(n);
         g.append(label);
       }
@@ -482,149 +737,391 @@
     return box;
   }
 
-  // The detail window, for an alert or a case
-  function openDetail(title, children) {
-    $('detailTitle').textContent = title;
-    $('detailBody').replaceChildren(...children);
-    if (!$('detail').open) $('detail').showModal();
-  }
-  $('closeDetail').addEventListener('click', () => $('detail').close());
-
-  function openAlert(a) {
-    const parts = [
-      el('p', null, `${a.sender} paid ${a.receiver} ${dollars.format(a.amountUsd)} by ${a.format}, on ${a.time}.`),
-      el('p', 'muted', `The model scored it ${a.score.toFixed(3)} out of 1. Payments scoring ${threshold.toFixed(3)} or more become alerts.`)
-    ];
-    if (a.reasons.length) {
-      parts.push(el('h3', null, 'Why it was flagged'));
-      const ul = el('ul', 'reasons');
-      a.reasons.forEach(r => {
-        const li = el('li');
-        li.append(el('strong', null, r.text), el('div', 'muted small', `Among past payments like this, laundering was ${r.lift.toFixed(1)} times as common as usual.`));
-        ul.append(li);
-      });
-      parts.push(ul);
-    } else {
-      parts.push(el('p', 'muted', 'None of the reasons matched: the model flagged it from a combination of its features. Alerts without a reason were usually false alarms.'));
-    }
-    const rows = FACTS.filter(([k]) => k in a.facts);
-    if (rows.length) {
-      parts.push(el('h3', null, 'The facts the model saw'));
-      const table = el('table', 'facts'), body = el('tbody');
-      rows.forEach(([k, label, show]) => { const tr = el('tr'); tr.append(el('td', null, label), el('td', null, show(a.facts[k]))); body.append(tr); });
-      table.append(body); parts.push(table);
-    }
-    if (labelled) parts.push(el('p', a.isLaundering ? 'truth real' : 'truth alarm',
-      a.isLaundering ? `In the labels, this really was laundering${a.scheme ? ': ' + schemeName(a.scheme) : ''}.` : 'In the labels, this was a normal payment: a false alarm.'));
-    const see = el('button', null, 'See its case');
-    see.type = 'button';
-    see.addEventListener('click', () => openCase(a.txnId));
-    parts.push(see);
-    openDetail('Why this payment was flagged', parts);
+  function sparkline(target, values, color, fillIt = true) {
+    const node = $(target); node.replaceChildren();
+    const w = 84, h = 28;
+    node.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const vs = values.filter(v => v !== null && isFinite(v));
+    if (vs.length < 2) return;
+    const lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo || 1;
+    const pts = values.map((v, i) => [i / (values.length - 1) * w, v === null ? null : h - 3 - (v - lo) / span * (h - 6)]).filter(p => p[1] !== null);
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
+    if (fillIt) node.append(svg('path', { d: `${d}L${pts[pts.length - 1][0]} ${h}L${pts[0][0]} ${h}Z`, fill: color, opacity: 0.12 }));
+    node.append(svg('path', { d, fill: 'none', stroke: color, 'stroke-width': 1.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    const last = pts[pts.length - 1];
+    node.append(svg('circle', { cx: last[0], cy: last[1], r: 2.2, fill: color }));
   }
 
-  function sarPanel(s) {
-    const box = el('section', 'sar');
-    box.append(el('h3', null, 'Suspicious activity summary'));
-    const dl = el('dl');
-    const row = (k, v) => dl.append(el('dt', null, k), el('dd', null, v));
-    row('Accounts', `${s.accounts}, at ${s.banks} bank${s.banks === 1 ? '' : 's'}`);
-    row('Payments', `${s.payments}, ${dollars.format(s.totalUsd)} in all`);
-    row('Dates', s.first === s.last ? s.first : `${s.first} to ${s.last}`);
-    row('Payment formats', s.formats.map(f => `${f.format} ${f.count}`).join(', '));
-    row('Reasons', s.reasons.length ? s.reasons.map(r => `${r.text} (${r.count})`).join('; ') : 'None matched');
-    box.append(dl, el('p', 'narrative', s.narrative));
-    const copy = el('button', null, 'Copy the summary');
-    copy.type = 'button';
-    copy.addEventListener('click', () => {
-      navigator.clipboard.writeText(s.narrative)
-        .then(() => { copy.textContent = 'Copied'; })
-        .catch(() => { copy.textContent = 'Couldn’t copy: select the text instead'; });
+  // ---------- Guide ----------
+  Object.entries(SCHEMES).forEach(([key, s]) => {
+    const box = el('div', 'scheme');
+    box.append(shapeDrawing(key), el('strong', null, s.name), el('p', null, s.text));
+    $('schemes').append(box);
+  });
+  $('openGuide').addEventListener('click', () => $('guide').showModal());
+  $('closeGuide').addEventListener('click', () => $('guide').close());
+  try {
+    if (!localStorage.getItem('aml-guide-seen')) { $('guide').showModal(); localStorage.setItem('aml-guide-seen', '1'); }
+  } catch (e) { /* no storage: the button still opens it */ }
+
+  // ---------- Triage, kept in this browser ----------
+  let source = '';
+  let triage = {};
+  const triageKey = () => `aml-triage:${source}`;
+  function loadTriage() { try { triage = JSON.parse(localStorage.getItem(triageKey()) || '{}'); } catch (e) { triage = {}; } }
+  function saveTriage() { try { localStorage.setItem(triageKey(), JSON.stringify(triage)); } catch (e) {} }
+  const statusOf = a => (triage[a.txnId] && triage[a.txnId].status) || 'open';
+  function setTriage(a, status) {
+    const t = triage[a.txnId] || {};
+    if (t.status === status) delete t.status; else t.status = status;
+    t.at = new Date().toISOString();
+    triage[a.txnId] = t;
+    saveTriage();
+    toast(t.status ? `Alert ${t.status}` : 'Back to open');
+    updateTriageCounts(); renderAlerts(); rerenderDetail();
+  }
+  function updateTriageCounts() {
+    const c = { open: 0, escalated: 0, dismissed: 0, reviewed: 0 };
+    alerts.forEach(a => c[statusOf(a)]++);
+    $('nOpen').textContent = number.format(c.open);
+    $('nEscalated').textContent = number.format(c.escalated);
+    $('nDismissed').textContent = number.format(c.dismissed);
+  }
+  $('exportTriage').addEventListener('click', () => {
+    const rows = [['txnId', 'time', 'sender', 'receiver', 'amountUsd', 'score', 'status', 'note', 'labelLaundering']];
+    alerts.forEach(a => {
+      const t = triage[a.txnId];
+      if (!t) return;
+      rows.push([a.txnId, a.time, a.sender, a.receiver, a.amountUsd, a.score, t.status || 'open', (t.note || '').replace(/\s+/g, ' '), labelled ? a.isLaundering : '']);
     });
-    box.append(copy);
-    return box;
-  }
+    if (rows.length === 1) { toast('Nothing triaged yet'); return; }
+    const csv = rows.map(r => r.map(v => /[",]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(',')).join('\n');
+    const link = el('a'); link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    link.download = `triage-${sourceName(source) || 'replay'}.csv`; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
 
-  function openCase(key) {
-    fetch(`/case?key=${key}`).then(r => r.ok ? r.json() : Promise.reject(r)).then(c => {
-      const info = SCHEMES[c.scheme];
-      const parts = [
-        sarPanel(c.sar),
-        el('h3', null, 'Where the money went'),
-        el('p', 'muted', `${info ? info.name + ': ' + info.text + ' ' : ''}Here, ${c.why}. Circles are accounts and arrows are payments: red for real laundering, grey for false alarms. Hover over one for details.`),
-        drawNetwork(c.payments)
-      ];
-      const table = el('table'), head = el('thead'), hr = el('tr');
-      ['Time', 'From', 'To', 'Amount', 'Score', 'In the labels'].forEach((h, i) => hr.append(el('th', i >= 3 && i <= 4 ? 'num' : null, h)));
-      head.append(hr);
-      const body = el('tbody');
-      c.payments.forEach(p => {
-        const tr = el('tr');
-        tr.append(el('td', null, p.time), el('td', null, p.sender), el('td', null, p.receiver),
-          el('td', 'num', dollars.format(p.amountUsd)), el('td', 'num', p.score.toFixed(3)), labelled ? el('td', p.real ? 'truth real' : 'truth alarm', p.real ? 'Laundering' : 'False alarm') : el('td', 'muted', 'No labels'));
-        body.append(tr);
-      });
-      table.append(head, body);
-      parts.push(el('h3', null, 'Its payments'), table);
-      openDetail(`Case: ${schemeName(c.scheme)}, ${c.payments.length} alert${c.payments.length > 1 ? 's' : ''}`, parts);
-    }).catch(() => openDetail('Case', [el('p', 'muted', 'That case isn’t in the monitor any more. It ends when the monitor stops.')]));
-  }
+  // ---------- Alerts ----------
+  const alerts = [], marks = [], byId = new Map();
+  let truth = 'all', statusFilter = 'all', query = '', labelled = true;
+  const matchesQuery = a => !query || a.sender.toLowerCase().includes(query) || a.receiver.toLowerCase().includes(query);
+  const shows = a => (truth === 'all' || !labelled || (truth === 'real') === a.isLaundering)
+    && (statusFilter === 'all' || statusOf(a) === statusFilter) && matchesQuery(a);
 
-  // The alerts list, with a filter
-  const alerts = [], marks = [];
-  let filter = 'all', labelled = true;
-  const shows = a => filter === 'all' || (filter === 'real') === a.isLaundering;
-  function alertRow(a) {
-    const li = el('li'), b = el('button', 'row-button' + (a.isLaundering || !labelled ? '' : ' alarm'));
-    b.type = 'button';
-    const top = el('div', 'alert-top');
-    const score = el('span', 'score'); score.append('score ', el('b', null, a.score.toFixed(3)));
-    top.append(el('span', 'amount', dollars.format(a.amountUsd)), el('span', 'muted small', `${a.format}, ${a.time}`), score);
-    b.append(top, el('div', 'accounts', `${a.sender} paid ${a.receiver}`));
+  function alertRow(a, fresh) {
+    const li = el('li');
+    const b = el('button', 'row' + (!labelled ? ' unlabelled' : a.isLaundering ? '' : ' alarm') + (fresh ? ' fresh' : ''));
+    b.type = 'button'; b.dataset.id = a.txnId;
+    if (current && current.type === 'alert' && current.id === a.txnId) b.setAttribute('aria-current', 'true');
+    const top = el('div', 'top');
+    top.append(el('span', 'amount', dollars.format(a.amountUsd)), el('span', 'meta', `${a.format} · ${shortTime(a.time)}`));
+    const right = el('span', 'right');
+    const st = statusOf(a);
+    if (st !== 'open') right.append(el('span', 'badge ' + st, st));
+    right.append(el('span', 'scorepill', a.score.toFixed(3)));
+    top.append(right);
+    b.append(top, el('div', 'accts', `${shortAccount(a.sender)} → ${shortAccount(a.receiver)}`));
     const chips = el('div', 'chips');
+    if (labelled) chips.append(el('span', 'chip ' + (a.isLaundering ? 'real' : 'alarm'), a.isLaundering ? (a.scheme ? schemeName(a.scheme) : 'Laundering') : 'False alarm'));
     a.reasons.slice(0, 2).forEach(r => chips.append(el('span', 'chip', r.text)));
-    if (a.reasons.length > 2) chips.append(el('span', 'chip more', `${a.reasons.length - 2} more`));
-    if (!a.reasons.length) chips.append(el('span', 'chip more', 'No reason matched'));
-    b.append(chips, labelled
-      ? el('div', 'truth ' + (a.isLaundering ? 'real' : 'alarm'), a.isLaundering ? `Real laundering${a.scheme ? ': ' + schemeName(a.scheme) : ''}` : 'A false alarm')
-      : el('div', 'truth alarm', 'Not labelled in this file'));
+    if (a.reasons.length > 2) chips.append(el('span', 'chip dashed', `+${a.reasons.length - 2}`));
+    if (!a.reasons.length) chips.append(el('span', 'chip dashed', 'No reason matched'));
+    b.append(chips);
     b.addEventListener('click', () => openAlert(a));
     li.append(b);
     return li;
   }
   function renderAlerts() {
     const visible = alerts.filter(shows);
-    $('alerts').replaceChildren(...visible.map(alertRow));
+    $('alerts').replaceChildren(...visible.map(a => alertRow(a)));
     $('alerts').hidden = !visible.length;
     $('noAlerts').hidden = !!visible.length;
-    if (!visible.length && alerts.length) $('noAlerts').textContent = 'No alerts of this kind yet.';
+    $('noAlertsText').textContent = !alerts.length
+      ? 'No alerts yet. A payment appears here the moment its score reaches the threshold.'
+      : query ? `No alerts touch an account matching “${query}”.` : 'No alerts of this kind yet.';
+    $('queueCount').textContent = alerts.length ? `${number.format(visible.length)} shown · newest first` : 'Newest first';
   }
+  let pendingRender = false;
   function addAlert(a) {
-    alerts.unshift(a);
-    if (alerts.length > MaxAlerts) alerts.pop();
+    alerts.unshift(a); byId.set(a.txnId, a);
+    if (alerts.length > MaxAlerts) byId.delete(alerts.pop().txnId);
     marks.push({ minute: minuteOf(a.time), real: a.isLaundering });
+    if (marks.length > 5000) marks.splice(0, marks.length - 5000);
+    if (a.isLaundering && a.scheme) schemeCounts.set(a.scheme, (schemeCounts.get(a.scheme) || 0) + 1);
+    else if (a.isLaundering) schemeCounts.set('', (schemeCounts.get('') || 0) + 1);
     if (shows(a)) {
-      $('alerts').prepend(alertRow(a));
+      $('alerts').prepend(alertRow(a, true));
       while ($('alerts').children.length > MaxAlerts) $('alerts').lastChild.remove();
       $('alerts').hidden = false; $('noAlerts').hidden = true;
     }
+    if (!pendingRender) { pendingRender = true; requestAnimationFrame(() => { pendingRender = false; updateTriageCounts(); renderMix(); $('queueCount').textContent = `${number.format(alerts.filter(shows).length)} shown · newest first`; }); }
   }
-  document.querySelectorAll('.segmented button').forEach(b => b.addEventListener('click', () => {
-    filter = b.dataset.filter;
-    document.querySelectorAll('.segmented button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    renderAlerts();
-  }));
+  function wireSeg(id, attr, set) {
+    document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => {
+      set(b.dataset[attr]);
+      document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      renderAlerts();
+    }));
+  }
+  wireSeg('truthSeg', 'truth', v => { truth = v; });
+  wireSeg('statusSeg', 'status', v => { statusFilter = v; });
 
-  // Cases, each with a small drawing of its shape
+  // ---------- The investigation pane ----------
+  let current = null;          // { type: 'alert' | 'case' | 'account' | 'home', id }
+  const trail = [];
+  function show(view, title, crumbs, children, remember = true) {
+    if (remember && current && current.type !== 'home' && !(current.type === view.type && current.id === view.id)) trail.push(current);
+    current = view;
+    $('detailTitle').textContent = title;
+    $('detailCrumbs').textContent = crumbs;
+    $('detailBody').replaceChildren(...children);
+    $('detailBody').scrollTop = 0;
+    $('detailBack').hidden = !trail.length;
+    $('detail').classList.toggle('open', view.type !== 'home');
+    document.querySelectorAll('#alerts .row').forEach(r => r.setAttribute('aria-current', String(view.type === 'alert' && Number(r.dataset.id) === view.id)));
+  }
+  function rerenderDetail() {
+    if (!current) return;
+    const v = current;
+    if (v.type === 'alert' && byId.has(v.id)) openAlert(byId.get(v.id), false);
+    else if (v.type === 'account') openAccount(v.id, false);
+    else if (v.type === 'case' && lastCase && lastCase.key === v.id) renderCase(lastCase, false);
+    else if (v.type === 'home') home();
+  }
+  $('detailBack').addEventListener('click', () => {
+    const v = trail.pop(); if (!v) return;
+    if (v.type === 'alert' && byId.has(v.id)) openAlert(byId.get(v.id), false);
+    else if (v.type === 'case') openCase(v.id, false);
+    else if (v.type === 'account') openAccount(v.id, false);
+    else home();
+  });
+  $('closeDetail').addEventListener('click', () => { trail.length = 0; home(); });
+
+  function home() {
+    const box = el('div', 'welcome');
+    box.append(el('div', 'big', 'Every payment, scored the moment it arrives.'),
+      el('p', 'muted', 'Open an alert from the queue to see why it was flagged, the facts the model saw, and the case it belongs to. Escalate, dismiss or mark it reviewed, with a note; your decisions stay in this browser and can be exported.'));
+    const tips = el('div', 'tips');
+    [['Explainable', 'Every alert lists the reasons that matched, each with its lift measured on the training days.'],
+      ['Grouped into cases', 'Alerts sharing an account within 3 days become one case, named by its shape, with a SAR-style summary.'],
+      ['Against the rules', 'A rule-engine actor checks the same payments against traditional rules, so you can compare live.']]
+      .forEach(([t, p]) => { const d = el('div', 'tip'); d.append(el('strong', null, t), el('p', null, p)); tips.append(d); });
+    const keys = el('div', 'keys');
+    [['/', 'Look up an account'], ['space', 'Pause or resume'], ['j / k', 'Next or previous alert'], ['e · d · r', 'Escalate · dismiss · reviewed']]
+      .forEach(([k, t]) => keys.append(el('kbd', null, k), el('span', null, t)));
+    box.append(tips, el('div', 'section-title', 'Keyboard'), keys);
+    show({ type: 'home' }, 'Pick an alert to investigate', 'Investigation', [box], false);
+  }
+
+  function accountButton(acct) {
+    const b = button(acct, null, () => openAccount(acct));
+    b.title = 'Look up this account';
+    return b;
+  }
+
+  function openAlert(a, remember = true) {
+    const parts = [];
+    const hero = el('div', 'hero-amt');
+    const amt = el('div'); amt.append(el('div', 'big', dollars.format(a.amountUsd)), el('div', 'muted small', `${a.format} · ${a.time} UTC`));
+    const gauge = el('div', 'gauge');
+    const tr = el('div', 'track'), pin = el('div', 'pin'), thr = el('div', 'thr');
+    const scale = v => `${Math.max(0, Math.min(100, (v - 0.5) / 0.5 * 100))}%`;
+    pin.style.left = scale(a.score); thr.style.left = scale(threshold);
+    tr.append(thr, pin);
+    const gl = el('div', 'lbl'); gl.append(el('span', null, '0.5'), el('span', null, `score ${a.score.toFixed(3)} · threshold ${threshold.toFixed(3)}`), el('span', null, '1.0'));
+    gauge.append(el('div', 'section-title', 'Model score'), tr, gl);
+    hero.append(amt, gauge);
+    parts.push(hero);
+
+    const flow = el('div', 'flow');
+    const from = el('div', 'acct'); from.append(el('div', 'k', 'Sender'), accountButton(a.sender));
+    const to = el('div', 'acct to'); to.append(el('div', 'k', 'Receiver'), accountButton(a.receiver));
+    const arr = el('div', 'arrow');
+    arr.innerHTML = '<svg viewBox="0 0 40 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h34M30 3l6 5-6 5"/></svg>';
+    arr.append(el('div', null, a.format));
+    flow.append(from, arr, to);
+    parts.push(flow);
+
+    if (labelled) parts.push(el('div', 'truth ' + (a.isLaundering ? 'real' : 'alarm'),
+      a.isLaundering ? `In IBM’s labels this really was laundering${a.scheme ? ' · ' + schemeName(a.scheme) : ''}` : 'In IBM’s labels this was a normal payment: a false alarm'));
+
+    const why = el('div');
+    why.append(el('div', 'section-title', 'Why it was flagged'));
+    if (a.reasons.length) {
+      const ul = el('ul', 'reasons');
+      const most = Math.max(...a.reasons.map(r => r.lift));
+      a.reasons.forEach(r => {
+        const li = el('li');
+        const lift = el('div', 'lift'); lift.append(el('b', null, `${r.lift.toFixed(1)}×`), ' lift');
+        const lb = el('div', 'lb'), fill = el('i'); fill.style.width = `${Math.max(4, 100 * Math.log1p(r.lift) / Math.log1p(most))}%`; lb.append(fill);
+        li.append(el('div', 't', r.text), lift, lb);
+        li.title = `Among past payments like this, laundering was ${r.lift.toFixed(1)} times as common as usual.`;
+        ul.append(li);
+      });
+      why.append(ul);
+    } else {
+      why.append(el('p', 'muted', 'None of the reasons matched: the model flagged it from a combination of its features. Alerts without a reason were usually false alarms.'));
+    }
+    parts.push(why);
+
+    parts.push(triagePanel(a));
+
+    const rows = FACTS.filter(([k]) => k in a.facts);
+    if (rows.length) {
+      const box = el('div');
+      box.append(el('div', 'section-title', 'The facts the model saw'));
+      const table = el('table', 'facts'), body = el('tbody');
+      rows.forEach(([k, label, fmt]) => { const tr = el('tr'); tr.append(el('td', null, label), el('td', null, fmt(a.facts[k]))); body.append(tr); });
+      table.append(body); box.append(table); parts.push(box);
+    }
+    const actions = el('div'); actions.style.display = 'flex'; actions.style.gap = '8px'; actions.style.flexWrap = 'wrap';
+    actions.append(button('Open its case →', 'primary', () => openCase(a.txnId)));
+    parts.push(actions);
+    show({ type: 'alert', id: a.txnId }, `Alert #${a.txnId}`, `Alert · ${shortTime(a.time)}`, parts, remember);
+  }
+
+  function triagePanel(a) {
+    const box = el('div', 'triage');
+    const t = triage[a.txnId] || {};
+    const head = el('div'); head.style.display = 'flex'; head.style.justifyContent = 'space-between'; head.style.alignItems = 'center';
+    head.append(el('div', 'section-title', 'Your decision'), el('span', 'muted small', t.at ? `saved ${new Date(t.at).toLocaleTimeString()}` : 'not triaged yet'));
+    head.firstChild.style.marginBottom = '0';
+    const btns = el('div', 'btns');
+    [['escalated', 'Escalate', 'e'], ['reviewed', 'Reviewed', 'r'], ['dismissed', 'Dismiss', 'd']].forEach(([s, label, key]) => {
+      const b = button('', null, () => setTriage(a, s));
+      b.dataset.s = s; b.setAttribute('aria-pressed', String(t.status === s));
+      b.append(label, el('kbd', null, key));
+      btns.append(b);
+    });
+    const note = el('textarea'); note.placeholder = 'Note for the case file (saved as you type)'; note.value = t.note || '';
+    note.setAttribute('aria-label', 'Note');
+    note.addEventListener('input', () => {
+      const cur = triage[a.txnId] || {}; cur.note = note.value; cur.at = new Date().toISOString(); triage[a.txnId] = cur; saveTriage();
+    });
+    box.append(head, btns, note);
+    return box;
+  }
+
+  function sarPanel(s) {
+    const box = el('section', 'sar');
+    const head = el('div'); head.style.display = 'flex'; head.style.justifyContent = 'space-between'; head.style.alignItems = 'center'; head.style.gap = '10px';
+    head.append(el('div', 'section-title', 'Suspicious activity summary'));
+    head.firstChild.style.marginBottom = '0';
+    const copy = button('Copy', 'ghost', () => {
+      navigator.clipboard.writeText(s.narrative).then(() => toast('Summary copied')).catch(() => toast('Couldn’t copy: select the text instead'));
+    });
+    head.append(copy);
+    const dl = el('dl');
+    const row = (k, v) => dl.append(el('dt', null, k), el('dd', null, v));
+    row('Accounts', `${s.accounts}, at ${s.banks} bank${s.banks === 1 ? '' : 's'}`);
+    row('Payments', `${s.payments}, ${dollars.format(s.totalUsd)} in all`);
+    row('Dates', s.first === s.last ? s.first : `${s.first} to ${s.last}`);
+    row('Formats', s.formats.map(f => `${f.format} ${f.count}`).join(', '));
+    row('Reasons', s.reasons.length ? s.reasons.map(r => `${r.text} (${r.count})`).join('; ') : 'None matched');
+    box.append(head, dl, el('p', 'narrative', s.narrative));
+    return box;
+  }
+
+  let lastCase = null;
+  function openCase(key, remember = true) {
+    fetch(`/case?key=${key}`).then(r => r.ok ? r.json() : Promise.reject(r)).then(c => { lastCase = c; renderCase(c, remember); })
+      .catch(() => show({ type: 'case', id: key }, 'Case not found', 'Case', [el('p', 'muted', 'That case isn’t in the monitor any more: cases end when the monitor stops or a new file starts.')], remember));
+  }
+  function renderCase(c, remember = true) {
+    const info = SCHEMES[c.scheme];
+    const real = c.payments.filter(p => p.real).length;
+    const total = c.payments.reduce((s, p) => s + (p.amountUsd || 0), 0);
+    const parts = [];
+    const stats = el('div', 'stats3');
+    [[number.format(c.payments.length), 'alerts'], [dollars.format(total), 'moved'], [labelled ? pct(real, c.payments.length, 0) : '–', 'real laundering']]
+      .forEach(([v, l]) => { const s = el('div', 'stat'); s.append(el('div', 'v', v), el('div', 'l', l)); stats.append(s); });
+    parts.push(stats, sarPanel(c.sar));
+    const net = el('div');
+    net.append(el('div', 'section-title', 'Where the money went'),
+      el('p', 'muted small', `${info ? info.name + ': ' + info.text + ' ' : ''}Here, ${c.why}. Circles are accounts (click one to look it up); thicker arrows carried more money.`));
+    net.lastChild.style.marginBottom = '8px';
+    net.append(drawNetwork(c.payments));
+    parts.push(net);
+    const wrap = el('div', 'tablewrap'), table = el('table', 'grid'), head = el('thead'), hr = el('tr');
+    ['Time', 'From', 'To', 'Amount', 'Score', 'Label'].forEach((h, i) => hr.append(el('th', i >= 3 && i <= 4 ? 'num' : null, h)));
+    head.append(hr);
+    const body = el('tbody');
+    c.payments.forEach(p => {
+      const tr = el('tr');
+      tr.append(el('td', null, shortTime(p.time)), el('td', 'mono', shortAccount(p.sender)), el('td', 'mono', shortAccount(p.receiver)),
+        el('td', 'num', dollars.format(p.amountUsd)), el('td', 'num', p.score.toFixed(3)),
+        labelled ? el('td', null, p.real ? 'Laundering' : 'False alarm') : el('td', 'muted', '–'));
+      if (labelled) tr.lastChild.style.color = p.real ? css('--real') : css('--muted');
+      tr.addEventListener('click', () => { const a = byId.get(p.txnId); if (a) openAlert(a); else toast('That alert has left the queue'); });
+      body.append(tr);
+    });
+    table.append(head, body); wrap.append(table);
+    const pt = el('div'); pt.append(el('div', 'section-title', 'Its payments'), wrap);
+    parts.push(pt);
+    show({ type: 'case', id: c.key }, `${schemeName(c.scheme)} case`, `Case · ${c.payments.length} alert${c.payments.length > 1 ? 's' : ''}`, parts, remember);
+  }
+
+  function openAccount(acct, remember = true) {
+    const touched = alerts.filter(a => a.sender === acct || a.receiver === acct);
+    const sent = touched.filter(a => a.sender === acct), got = touched.filter(a => a.receiver === acct);
+    const real = touched.filter(a => a.isLaundering).length;
+    const parts = [];
+    const stats = el('div', 'stats3');
+    [[number.format(touched.length), 'alerts touch it'],
+      [dollars.format(sent.reduce((s, a) => s + (a.amountUsd || 0), 0)), `sent in ${sent.length} alert${sent.length === 1 ? '' : 's'}`],
+      [dollars.format(got.reduce((s, a) => s + (a.amountUsd || 0), 0)), `received in ${got.length}`]]
+      .forEach(([v, l]) => { const s = el('div', 'stat'); s.append(el('div', 'v', v), el('div', 'l', l)); stats.append(s); });
+    parts.push(stats);
+    if (bankOf(acct)) parts.push(el('p', 'muted small', `Bank ${bankOf(acct)} · account ${acct.split('|').pop()}${labelled && touched.length ? ` · ${pct(real, touched.length, 0)} of its alerts were real laundering` : ''}`));
+    if (touched.length) {
+      const counterparts = touched.map(a => ({ ...a, real: a.isLaundering }));
+      const net = el('div'); net.append(el('div', 'section-title', 'Its alerted payments'), drawNetwork(counterparts, acct));
+      parts.push(net);
+      const wrap = el('div', 'tablewrap'), table = el('table', 'grid'), head = el('thead'), hr = el('tr');
+      ['Time', 'Direction', 'Counterparty', 'Amount', 'Score', 'Status'].forEach((h, i) => hr.append(el('th', i >= 3 && i <= 4 ? 'num' : null, h)));
+      head.append(hr);
+      const body = el('tbody');
+      touched.forEach(a => {
+        const tr = el('tr');
+        const out = a.sender === acct;
+        tr.append(el('td', null, shortTime(a.time)), el('td', null, out ? 'Sent' : 'Received'), el('td', 'mono', shortAccount(out ? a.receiver : a.sender)),
+          el('td', 'num', dollars.format(a.amountUsd)), el('td', 'num', a.score.toFixed(3)), el('td', null, statusOf(a)));
+        tr.addEventListener('click', () => openAlert(a));
+        body.append(tr);
+      });
+      table.append(head, body); wrap.append(table);
+      const t = el('div'); t.append(el('div', 'section-title', 'Alerts'), wrap);
+      parts.push(t);
+      parts.push(button('Open its case →', 'primary', () => openCase(touched[0].txnId)));
+    } else {
+      parts.push(el('p', 'muted', `None of the last ${number.format(alerts.length)} alerts touch this account.`));
+    }
+    show({ type: 'account', id: acct }, shortAccount(acct), `Account · ${acct}`, parts, remember);
+  }
+
+  // Account lookup: the box filters the queue as you type, and Enter opens the account
+  $('q').addEventListener('input', () => { query = $('q').value.trim().toLowerCase(); renderAlerts(); });
+  $('q').addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const q = query; if (!q) return;
+      const all = [...new Set(alerts.flatMap(a => [a.sender, a.receiver]))];
+      const exact = all.find(x => x.toLowerCase() === q) || all.find(x => x.toLowerCase().endsWith(q)) || all.find(x => x.toLowerCase().includes(q));
+      if (exact) openAccount(exact); else toast('No alerted account matches');
+    } else if (e.key === 'Escape') { $('q').value = ''; query = ''; renderAlerts(); $('q').blur(); }
+  });
+
+  // ---------- Cases ----------
   function showCases(data) {
-    $('casesTotal').textContent = data.total ? `${number.format(data.total)} so far, the largest first` : 'None yet';
+    $('casesTotal').textContent = data.total ? `${number.format(data.total)} so far · largest first` : 'None yet';
     const list = $('cases');
-    list.replaceChildren(...data.cases.slice(0, 12).map(c => {
-      const li = el('li'), b = el('button', 'row-button' + (c.real ? '' : ' alarm'));
+    list.replaceChildren(...data.cases.slice(0, 15).map(c => {
+      const li = el('li'), b = el('button', 'row' + (!labelled ? ' unlabelled' : c.real ? '' : ' alarm'));
       b.type = 'button';
-      const row = el('div', 'shape-row'), text = el('div');
-      text.append(el('div', 'name', `${schemeName(c.scheme)}, ${c.alerts} alert${c.alerts > 1 ? 's' : ''}`), el('div', 'why', c.why));
-      row.append(shapeDrawing(c.scheme, schemeName(c.scheme)), text);
+      const row = el('div', 'case-row'), text = el('div');
+      text.style.minWidth = '0';
+      text.append(el('div', 'name', schemeName(c.scheme)), el('div', 'why', c.why));
+      const mini = el('div', 'mini'); mini.append(el('b', null, `${c.alerts} alert${c.alerts > 1 ? 's' : ''}`), labelled ? `${pct(c.real, c.alerts, 0)} real` : shortTime(c.first));
+      row.append(shapeDrawing(c.scheme, schemeName(c.scheme), labelled && c.real > 0), text, mini);
       b.append(row);
       b.addEventListener('click', () => openCase(c.key));
       li.append(b);
@@ -634,72 +1131,128 @@
     $('noCases').hidden = !!data.cases.length;
   }
 
-  // The model against the rules, from the rule-engine actor
+  // ---------- The model against the rules, from the rule-engine actor ----------
   function showRules(r) {
     const box = $('bars');
-    const note = box.querySelector('p');
-    note.textContent = labelled
-      ? 'How many of each one’s alerts were real laundering. A rule-engine actor checks every payment against the hand-written rules banks have traditionally used, beside the model.'
-      : 'How many alerts each one raises. This file has no laundering labels, so the page can’t say how many were real.';
-    const rows = [{ name: 'The model', alerts: r.modelAlerts, real: r.modelReal, model: true }]
+    const rows = [{ name: 'The model (120 trees)', alerts: r.modelAlerts, real: r.modelReal, model: true }]
       .concat(r.rules.map(x => ({ name: x.name, alerts: x.alerts, real: x.real })));
     const most = Math.max(1, ...rows.map(x => x.alerts));
-    box.replaceChildren(note, ...rows.map(x => {
+    const kids = [];
+    if (labelled && r.modelAlerts && r.rules.length) {
+      const modelP = r.modelReal / r.modelAlerts;
+      const ruleP = r.rules.filter(x => x.alerts).map(x => x.real / x.alerts);
+      const best = ruleP.length ? Math.max(...ruleP) : 0;
+      if (best > 0 && modelP > 0) {
+        const c = el('div', 'callout');
+        c.append(el('b', null, `${(modelP / best).toFixed(1)}×`), el('span', null, 'the precision of the best rule: far fewer false alarms for an analyst to clear'));
+        kids.push(c);
+      }
+    }
+    kids.push(el('p', 'muted small', labelled ? 'Share of each one’s alerts that were real laundering.' : 'Alerts each one raises (this file has no labels).'));
+    rows.forEach(x => {
       const row = el('div', 'bar-row' + (x.model ? ' model' : ''));
-      const label = el('div', 'bar-label'), num = el('span', 'num');
-      if (labelled) num.append(el('b', null, pct(x.real, x.alerts)), ` of ${number.format(x.alerts)}`);
+      const label = el('div', 'bl'), num = el('span', 'num');
+      if (labelled) num.append(el('b', null, pct(x.real, x.alerts)), ` of ${compact.format(x.alerts)}`);
       else num.append(el('b', null, number.format(x.alerts)), ' alerts');
-      label.append(el('span', 'name', x.name), num);
+      const name = el('span', 'name', x.name); name.title = x.name;
+      label.append(name, num);
       const track = el('div', 'track'), fill = el('div', 'fill');
       fill.style.width = !x.alerts ? '0' : labelled ? `${Math.max(1, 100 * x.real / x.alerts)}%` : `${Math.max(1, 100 * x.alerts / most)}%`;
       track.append(fill);
       row.append(label, track);
+      kids.push(row);
+    });
+    box.replaceChildren(...kids);
+  }
+
+  // ---------- Schemes caught ----------
+  const schemeCounts = new Map();
+  function renderMix() {
+    const box = $('mix');
+    if (!labelled) { box.replaceChildren(el('p', 'muted small', 'This file has no labels, so the schemes aren’t known.')); return; }
+    const entries = [...schemeCounts.entries()].sort((a, b) => b[1] - a[1]);
+    const total = entries.reduce((s, e) => s + e[1], 0);
+    $('mixSub').textContent = total ? `${number.format(total)} real alerts` : 'from the labels';
+    if (!total) { box.replaceChildren(el('p', 'muted small', 'The scheme of each real laundering alert, from IBM’s labels, appears here.')); return; }
+    const most = entries[0][1];
+    box.replaceChildren(...entries.map(([k, n]) => {
+      const row = el('div', 'bar-row');
+      const label = el('div', 'bl'), num = el('span', 'num'); num.append(el('b', null, number.format(n)), ` · ${pct(n, total, 0)}`);
+      label.append(el('span', 'name', k ? schemeName(k) : 'Not in a listed attempt'), num);
+      const track = el('div', 'track'), fill = el('div', 'fill'); fill.style.width = `${100 * n / most}%`; fill.style.background = css('--real'); fill.style.opacity = k ? 0.85 : 0.4;
+      track.append(fill); row.append(label, track);
       return row;
     }));
   }
 
-  // Totals, status and controls
+  // ---------- Totals, status and controls ----------
   let threshold = 0.943, defaultThreshold = 0.943, paused = false, stopped = false, controlsReady = false, firstMinute = 0;
-  function setStatus(text, live) {
+  const hist = { speed: [], alerts: [], precision: [], recall: [], micros: [] };
+  let lastSample = 0;
+  function setStatus(text, kind) {
     $('statusText').textContent = text;
-    $('status').classList.toggle('live', !!live);
+    $('status').classList.toggle('live', kind === 'live');
+    $('status').classList.toggle('done', kind === 'done');
+  }
+  function drawSparks() {
+    sparkline('sparkSpeed', hist.speed, css('--accent'));
+    sparkline('sparkAlerts', hist.alerts, css('--accent'));
+    sparkline('sparkPrecision', hist.precision, css('--real'));
+    sparkline('sparkRecall', hist.recall, css('--ink-2'));
+    sparkline('sparkMicros', hist.micros, css('--reviewed'));
   }
   function showTotals(s) {
     threshold = s.threshold; defaultThreshold = s.defaultThreshold; paused = s.paused;
+    if (s.source && s.source !== source) { source = s.source; loadTriage(); $('sourceLabel').textContent = `Live monitor · ${sourceName(source)}`; }
     if (labelled !== s.labelled) {
       labelled = s.labelled;
-      document.querySelectorAll('.segmented button').forEach(b => { b.disabled = !labelled && b.dataset.filter !== 'all'; });
-      if (!labelled && filter !== 'all') { filter = 'all'; document.querySelectorAll('.segmented button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === 'all'))); }
-      renderAlerts();
+      document.querySelectorAll('#truthSeg button').forEach(b => { b.disabled = !labelled && b.dataset.truth !== 'all'; });
+      if (!labelled && truth !== 'all') { truth = 'all'; document.querySelectorAll('#truthSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.truth === 'all'))); }
+      renderAlerts(); renderMix();
     }
     if (!controlsReady) { $('speed').value = s.rate; $('threshold').value = s.threshold; controlsReady = true; }
     if (s.minute && !firstMinute) firstMinute = s.minute;
     $('speedLabel').textContent = number.format(Number($('speed').value));
     $('thresholdLabel').textContent = Number($('threshold').value).toFixed(3);
-    $('pause').textContent = s.paused ? 'Resume' : 'Pause';
-    $('payments').textContent = number.format(s.payments);
+    $('pause').innerHTML = s.paused ? ICON.play : ICON.pause;
+    $('pause').setAttribute('aria-label', s.paused ? 'Resume' : 'Pause');
+    $('payments').textContent = s.payments >= 1e6 ? compact.format(s.payments) : number.format(s.payments);
+    $('paymentsFoot').textContent = s.paused ? 'paused' : s.speed ? `${number.format(s.speed)} a second right now` : '–';
+    $('speedNow').textContent = s.speed && !s.paused ? `Running at ${number.format(s.speed)} a second` : s.paused ? 'Paused' : 'Measuring…';
     $('alertCount').textContent = number.format(s.alerts);
     const days = firstMinute && s.minute > firstMinute ? (s.minute - firstMinute) / 1440 : 0;
     const aDay = days >= 0.25 ? s.alerts / days : null;
-    $('alertsPerDay').textContent = aDay === null ? 'Alerts' : aDay < 1 ? 'Alerts, fewer than 1 a day' : `Alerts, about ${number.format(Math.round(aDay))} a day`;
-    $('precision').textContent = labelled ? pct(s.caught, s.alerts) : 'No labels';
-    $('recall').textContent = labelled ? pct(s.caught, s.laundering) : 'No labels';
+    $('alertsPerDay').textContent = aDay === null ? 'per day: measuring…' : aDay < 1 ? 'fewer than 1 a day' : `about ${number.format(Math.round(aDay))} a day`;
+    $('precision').textContent = labelled ? pct(s.caught, s.alerts) : '–';
+    $('recall').textContent = labelled ? pct(s.caught, s.laundering) : '–';
+    $('recallFoot').textContent = labelled ? `${number.format(s.caught)} of ${number.format(s.laundering)} laundering payments` : 'no labels in this file';
     $('micros').textContent = s.payments ? `${s.averageMicros.toFixed(1)} µs` : '–';
     const perDay = s.sinceMinutes >= 60 ? number.format(Math.round(s.sinceAlerts / (s.sinceMinutes / 1440))) : null;
-    $('since').textContent = !perDay ? 'Higher means fewer alerts, more of them real. Measuring what this one gives…'
-      : s.sinceAlerts === 0 ? 'At this threshold: no alerts so far'
-      : labelled ? `At this threshold: about ${perDay} alerts a day, ${pct(s.sinceCaught, s.sinceAlerts, 0)} real`
-      : `At this threshold: about ${perDay} alerts a day`;
+    $('since').textContent = !perDay ? 'Measuring what this threshold gives…'
+      : s.sinceAlerts === 0 ? 'No alerts at this threshold yet'
+      : labelled ? `≈ ${perDay} alerts/day, ${pct(s.sinceCaught, s.sinceAlerts, 0)} real`
+      : `≈ ${perDay} alerts/day`;
     if (s.time) $('clock').textContent = clockText(s.time);
+    const now = Date.now();
+    if (now - lastSample > 1000 && s.payments) {
+      lastSample = now;
+      const push = (k, v) => { hist[k].push(v); if (hist[k].length > 60) hist[k].shift(); };
+      push('speed', s.speed); push('alerts', s.alerts);
+      push('precision', labelled && s.alerts ? s.caught / s.alerts : null);
+      push('recall', labelled && s.laundering ? s.caught / s.laundering : null);
+      push('micros', s.averageMicros);
+      drawSparks();
+    }
     if (stopped) return;
-    if (s.finished) setStatus(`Finished: all ${number.format(s.payments)} payments of ${sourceName(s.source)} checked`, false);
-    else if (s.paused) setStatus('Paused', false);
-    else if (s.payments) setStatus(`Checking ${sourceName(s.source)}, ${number.format(s.speed)} payments a second`, true);
-    else setStatus('Starting…', false);
+    if (s.finished) setStatus(`Finished · ${number.format(s.payments)} payments checked`, 'done');
+    else if (s.paused) setStatus('Paused', null);
+    else if (s.payments) setStatus(`Live · ${sourceName(s.source)}`, 'live');
+    else setStatus('Starting…', null);
   }
   function control(params) {
     return fetch('/control?' + new URLSearchParams(params), { method: 'POST' }).then(r => r.json()).then(showTotals).catch(() => {});
   }
+  $('pause').innerHTML = ICON.pause;
   $('pause').addEventListener('click', () => control({ pause: !paused }));
   $('speed').addEventListener('input', () => { $('speedLabel').textContent = number.format(Number($('speed').value)); });
   $('speed').addEventListener('change', () => control({ rate: $('speed').value }));
@@ -707,7 +1260,7 @@
   $('threshold').addEventListener('change', () => control({ threshold: $('threshold').value }));
   $('resetThreshold').addEventListener('click', () => { $('threshold').value = defaultThreshold; control({ threshold: defaultThreshold }); });
 
-  // The strip: payments per hour, with alerts as dots above
+  // ---------- The activity strip: payments per hour, with alerts as dots above ----------
   const hours = new Map();
   let lastPayments = 0, nowMinute = 0;
   function record(s) {
@@ -716,27 +1269,36 @@
     hours.set(hour, (hours.get(hour) || 0) + (s.payments - lastPayments));
     lastPayments = s.payments; nowMinute = s.minute;
   }
+  let drawQueued = false;
+  function queueDraw() { if (!drawQueued) { drawQueued = true; requestAnimationFrame(() => { drawQueued = false; draw(); }); } }
   function draw() {
     const canvas = $('strip'), ratio = window.devicePixelRatio || 1;
     const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w) return;
     if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); }
     const g = canvas.getContext('2d');
     g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, w, h);
-    const baseline = h - 20, top = 38;
+    const baseline = h - 20, top = 36;
     g.strokeStyle = css('--rule'); g.lineWidth = 1;
+    [0.5, 1].forEach(f => { const y = Math.round(baseline - f * (baseline - top)) + 0.5; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); });
+    g.setLineDash([]);
     g.beginPath(); g.moveTo(0, baseline + 0.5); g.lineTo(w, baseline + 0.5); g.stroke();
-    if (!nowMinute) return;
+    g.font = `11.5px ${css('--sans')}`; g.fillStyle = css('--muted');
+    if (!nowMinute) { g.fillText('The chart fills as the replay runs.', 4, baseline - 8); return; }
     const start = nowMinute - 24 * 60, x = m => ((m - start) / (24 * 60)) * w;
     const firstHour = Math.floor(start / 60), lastHour = Math.floor(nowMinute / 60);
     let most = 1;
     for (let hr = firstHour; hr <= lastHour; hr++) most = Math.max(most, hours.get(hr) || 0);
-    g.fillStyle = css('--bar');
+    const grad = g.createLinearGradient(0, top, 0, baseline);
+    grad.addColorStop(0, css('--accent')); grad.addColorStop(1, css('--bar'));
     for (let hr = firstHour; hr <= lastHour; hr++) {
       const n = hours.get(hr) || 0; if (!n) continue;
       const bh = (n / most) * (baseline - top), left = Math.max(0, x(hr * 60) + 1.5), right = Math.min(w, x(hr * 60 + 60) - 1.5);
+      g.fillStyle = hr === lastHour ? grad : css('--bar');
       if (right > left) { g.beginPath(); g.roundRect ? g.roundRect(left, baseline - bh, right - left, bh, [3, 3, 0, 0]) : g.rect(left, baseline - bh, right - left, bh); g.fill(); }
     }
-    g.font = `12px ${css('--sans')}`; g.fillStyle = css('--muted');
+    g.fillStyle = css('--muted');
+    g.fillText(`${compact.format(most)}/h`, 4, top - 4);
     for (let hr = firstHour; hr <= lastHour + 1; hr++) {
       if (hr % 6) continue;
       const px = x(hr * 60); if (px < 0 || px > w - 80) continue;
@@ -746,37 +1308,56 @@
     g.lineWidth = 1.5;
     marks.forEach((m, i) => {
       if (m.minute < start) return;
-      const px = x(m.minute), py = 10 + (i % 3) * 8;
-      g.beginPath(); g.arc(px, py, 3.6, 0, Math.PI * 2);
-      if (m.real) { g.fillStyle = css('--laundering'); g.fill(); } else { g.strokeStyle = css('--alarm'); g.stroke(); }
+      const px = x(m.minute), py = 9 + (i % 3) * 8;
+      g.beginPath(); g.arc(px, py, 3.4, 0, Math.PI * 2);
+      if (!labelled) { g.fillStyle = css('--accent'); g.fill(); }
+      else if (m.real) { g.fillStyle = css('--real'); g.fill(); } else { g.strokeStyle = css('--alarm'); g.stroke(); }
     });
   }
 
-  // Live updates from the monitor
+  // ---------- Live updates from the monitor ----------
   const events = new EventSource('/events');
-  events.addEventListener('stats', e => { const s = JSON.parse(e.data); showTotals(s); record(s); draw(); });
+  events.addEventListener('stats', e => { const s = JSON.parse(e.data); showTotals(s); record(s); queueDraw(); });
   events.addEventListener('alert', e => addAlert(JSON.parse(e.data)));
   events.addEventListener('reset', e => {
     const r = JSON.parse(e.data);
-    alerts.length = 0; marks.length = 0; hours.clear();
-    lastPayments = 0; nowMinute = 0; firstMinute = 0;
-    $('noAlerts').textContent = 'No alerts yet. A payment appears here the moment its score reaches the alert threshold; click it to see why it was flagged.';
-    renderAlerts();
+    alerts.length = 0; marks.length = 0; hours.clear(); byId.clear(); schemeCounts.clear();
+    Object.values(hist).forEach(v => { v.length = 0; });
+    lastPayments = 0; nowMinute = 0; firstMinute = 0; trail.length = 0; lastCase = null;
+    source = r.source; loadTriage();
+    $('sourceLabel').textContent = `Live monitor · ${sourceName(r.source)}`;
+    renderAlerts(); renderMix(); updateTriageCounts(); drawSparks(); home();
     $('cases').replaceChildren(); $('cases').hidden = true; $('noCases').hidden = false; $('casesTotal').textContent = 'None yet';
     $('clock').textContent = 'Waiting for the first payment';
-    $('clockNote').textContent = `The time inside ${sourceName(r.source)}.`;
+    $('clockNote').textContent = `Time inside ${sourceName(r.source)}.`;
     draw();
   });
+  events.onerror = () => {
+    if (stopped || events.readyState === EventSource.CLOSED) setStatus('Stopped · start it again from sbt', null);
+    else setStatus('Reconnecting…', null);
+  };
+  const poll = setInterval(() => {
+    fetch('/cases').then(r => r.json()).then(showCases).catch(() => {});
+    fetch('/rules').then(r => r.json()).then(showRules).catch(() => {});
+  }, 2000);
 
-  // Checking a file of your own
+  // ---------- Checking a file of your own ----------
   $('openUpload').addEventListener('click', () => $('upload').showModal());
   $('closeUpload').addEventListener('click', () => $('upload').close());
-  $('file').addEventListener('change', () => {
-    $('sendFile').disabled = !$('file').files.length;
+  let chosen = null;
+  function choose(file) {
+    chosen = file || null;
+    $('sendFile').disabled = !chosen;
+    $('dropTitle').textContent = chosen ? chosen.name : 'Drop a CSV file here, or click to choose one';
+    $('dropNote').textContent = chosen ? `${(chosen.size / 1e6).toFixed(1)} MB · ready to check` : 'IBM’s format, up to 1.5 million payments';
     $('uploadStatus').className = 'muted'; $('uploadStatus').textContent = '';
-  });
+  }
+  $('file').addEventListener('change', () => choose($('file').files[0]));
+  ['dragenter', 'dragover'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
+  $('drop').addEventListener('drop', e => { if (e.dataTransfer.files.length) choose(e.dataTransfer.files[0]); });
   $('sendFile').addEventListener('click', () => {
-    const file = $('file').files[0];
+    const file = chosen;
     if (!file) return;
     const form = new FormData();
     form.append('file', file);
@@ -797,28 +1378,47 @@
         setTimeout(() => $('upload').close(), skipped || labels ? 5000 : 1200);
       })
       .catch(e => { $('uploadStatus').className = 'upload-error'; $('uploadStatus').textContent = e.message; })
-      .finally(() => { $('sendFile').disabled = !$('file').files.length; });
+      .finally(() => { $('sendFile').disabled = !chosen; });
   });
   $('backToReplay').addEventListener('click', () => {
     fetch('/replay', { method: 'POST' }).then(() => $('upload').close()).catch(() => {});
   });
-  events.onerror = () => {
-    if (stopped || events.readyState === EventSource.CLOSED) setStatus('The monitor has stopped. Start it again from the sbt shell.', false);
-  };
-  const poll = setInterval(() => {
-    fetch('/cases').then(r => r.json()).then(showCases).catch(() => {});
-    fetch('/rules').then(r => r.json()).then(showRules).catch(() => {});
-  }, 2000);
 
+  // ---------- Stopping ----------
   $('stop').addEventListener('click', () => {
+    if (!confirm('Stop the monitor? You’ll need to start it again from the sbt shell.')) return;
     stopped = true;
-    ['stop', 'pause', 'resetThreshold', 'speed', 'threshold'].forEach(id => { $(id).disabled = true; });
-    $('stop').textContent = 'Stopped';
+    ['stop', 'pause', 'resetThreshold', 'speed', 'threshold', 'openUpload'].forEach(id => { $(id).disabled = true; });
     clearInterval(poll); events.close();
     fetch('/stop', { method: 'POST' }).catch(() => {});
-    setStatus('The monitor has stopped. Start it again from the sbt shell.', false);
+    setStatus('Stopped · start it again from sbt', null);
   });
-  window.addEventListener('resize', draw);
+
+  // ---------- Keyboard ----------
+  document.addEventListener('keydown', e => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+    if (document.querySelector('dialog[open]')) return;
+    if (e.key === '/' && !typing) { e.preventDefault(); $('q').focus(); $('q').select(); return; }
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === ' ') { e.preventDefault(); if (!stopped) control({ pause: !paused }); return; }
+    if (e.key === 'Escape') { trail.length = 0; home(); return; }
+    const visible = alerts.filter(shows);
+    if (e.key === 'j' || e.key === 'k') {
+      if (!visible.length) return;
+      const i = current && current.type === 'alert' ? visible.findIndex(a => a.txnId === current.id) : -1;
+      const next = visible[Math.max(0, Math.min(visible.length - 1, i + (e.key === 'j' ? 1 : -1)))] || visible[0];
+      openAlert(next);
+      const row = document.querySelector(`#alerts .row[data-id="${next.txnId}"]`);
+      if (row) row.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    const map = { e: 'escalated', d: 'dismissed', r: 'reviewed' };
+    if (map[e.key] && current && current.type === 'alert' && byId.has(current.id)) setTriage(byId.get(current.id), map[e.key]);
+  });
+
+  window.addEventListener('resize', queueDraw);
+  home();
+  draw();
 </script>
 </body>
 </html>

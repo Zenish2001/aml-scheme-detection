@@ -2,97 +2,147 @@
 
 [![CI](https://github.com/Zenish2001/aml-scheme-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/Zenish2001/aml-scheme-detection/actions/workflows/ci.yml)
 
-Finding money-laundering schemes in bank and Bitcoin transactions, with Scala and Apache Spark.
+**A real-time transaction-monitoring system for anti-money-laundering (AML) compliance, written entirely in Scala, with Apache Spark for the batch side and Akka for the live side.**
 
-Money launderers move dirty money through chains of accounts until it looks clean, and they tend to follow recognizable shapes: one account spreading money to many (**fan-out**), many accounts paying one (**fan-in**), money going around a loop back to where it started (**cycle**), and five more. This project builds a system that finds those shapes in millions of transactions: a Spark pipeline that describes each account's behavior and its place in the payment network, a two-stage model that flags laundering and names its scheme with a reason for every alert, and a live monitor that raises alerts on a stream of transactions.
+Money launderers move dirty money through chains of accounts until it looks clean, and they tend to follow recognizable shapes: one account spreading money to many (**fan-out**), many paying one (**fan-in**), money going round a loop (**cycle**), and five more. This system finds those shapes in millions of payments. It flags laundering, names the scheme, gives a reason for every alert, groups related alerts into cases with SAR-style summaries, and does all of this live, one payment at a time, without Spark.
 
-**Status:** milestone 1 of 6 is complete. Both datasets are loaded, validated against their published numbers, labelled, and converted to US dollars. Next: account and graph features.
+Built for CSYE 7200 Big-Data Systems Engineering Using Scala (Fall 2026, Prof. Robin Hillyard). Team: Zenish Borad and Nithin Naidu.
+
+**Status:** milestones M1–M5 are done and released (`v0.1-ingest` to `v0.5-live-monitor`), plus the "if we finish on time" extras: analyst hours, SAR-style summaries, a rule-engine actor, live features identical to Spark, checking your own file, and analyst triage. Remaining: M6, the write-up and demo.
+
+## Headline results (HI-Small test days, Sep 7–10, never seen in training)
+
+| | Result |
+|---|---|
+| Precision of the top 100 alerts a day | **84.5%** (82–87% on every single day) |
+| PR-AUC | **0.269** (random guessing: 0.001) |
+| Live monitor | **150,535 payments/s**, **2.8 µs** per decision (4.2 µs at the 99th percentile) |
+| Live alerts | 83 a day, **88.7%** real laundering, grouped into 89 cases |
+| Analyst hours against the rules | **64–96% fewer** hours to find the same laundering |
+| Plain-Scala model against Spark | identical to 4.44e-16 on 18,344 payments |
+| Live features against Spark | identical in all 16,896,285 values of a day |
+| Elliptic (real Bitcoin), illicit F1 | **0.825** against 0.788 in the original paper |
+| LI-Small, a dataset never seen | 44.0% of the top 25 alerts a day are laundering, without retraining |
+
+## The live dashboard
+
+`monitor/runMain aml.monitor.LiveDashboard`, then open http://127.0.0.1:8080.
+
+An analyst's console, served by Akka HTTP, with alerts pushed as server-sent events:
+
+- **Replay controls:** pause (space), speed, and an alert threshold you can drag while it runs, showing what the new threshold gives (alerts a day, % real).
+- **Live figures** with sparklines: payments checked, alerts, precision, recall, decision time; and the last 24 hours of payments, with every alert marked.
+- **Alert queue:** filter by label (laundering, false alarm) or triage status; `j`/`k` move through it.
+- **Investigation pane:** the score against the threshold, sender and receiver, reasons with their lift, the facts the model saw, and the case.
+- **Triage:** escalate, dismiss or mark reviewed (`e`, `d`, `r`), with a note; export the decisions as CSV.
+- **Account lookup** (`/`): every alert that touched an account, drawn as a network.
+- **Cases:** named by their shape, with a SAR-style summary ready to copy and a drawing of where the money went.
+- **Model vs. rules:** a rule-engine actor checks every payment against `rules/aml.rules`, beside the model.
+- **Your file:** drop any CSV in IBM's format; all 34 features are computed live, with no Spark.
+- Light and dark themes; works on a phone.
+
+## Acceptance criteria from the proposal
+
+Each is a number we said we would measure and report, met or not. Sources are in [docs/decisions.md](docs/decisions.md).
+
+| Criterion | Target | Result | |
+|---|---|---|---|
+| Live-monitor latency | 95% within 50 ms | 4.2 µs at the 99th percentile (scoring and explaining) | ✅ |
+| Alert precision | ≥ 10% of the top 100 daily alerts | 84.5% | ✅ |
+| Model against rules | 2× the laundering at the same alert volume | 1.4–2× at each rule's volume, so 2× for 3 of 5 rules | ⚠️ partly |
+| Analyst workload | ≥ 30% fewer hours than the rules | 64–96% fewer, against every rule (decision 42) | ✅ |
+| Stage 1 ranking | PR-AUC ≥ 25% over logistic regression | GBT chosen over logistic regression on the validation day; the test-day logistic-regression PR-AUC is still to be recorded | ⏳ |
+| Scheme classification | macro F1 ≥ majority baseline + 0.2 | 0.315 against about 0.04 for always guessing the commonest scheme; 0.938 when named from case shapes | ✅ |
+| Case reports | 95% within 2 s | 54.9 µs at the 95th percentile | ✅ |
+| Real-data check | our graph features add ≥ 10% PR-AUC on Elliptic | +0.1% to +0.4% (decision 43) | ❌ not met |
+| Batch throughput | HI-Small end to end < 20 min | about 9 min, adding up each program's run time | ✅ |
+| Data validation | every row counted | 5,078,345 read, 0 rejected | ✅ |
+| Rule changes | no recompilation | rules are read from `rules/*.rules` on every run | ✅ |
+| Testing | every feature, rule and actor tested in CI | 111 tests (52 batch, 38 common, 21 monitor), all passing in GitHub Actions | ✅ |
+
+**What didn't work, and why.** Our graph features add nothing on Elliptic, because its aggregated features are already built from each transaction's neighbours. The simulator never moves money between bank rails and Bitcoin, so the planned cross-rail analysis became a finding: Bitcoin laundering is a blind spot (0 of 22 caught), and a real system would need one model per rail (decisions 35 and 52).
 
 ## Data
 
 | Dataset | What it is | Size | Labels |
 |---|---|---|---|
-| [IBM HI-Small](https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml) | Simulated bank transactions in 15 currencies, September 2022 | 5,078,345 transactions | 5,177 laundering (0.1%), 3,209 of them with their scheme |
-| [Elliptic](https://www.kaggle.com/datasets/ellipticco/elliptic-data-set) | Real Bitcoin transactions with anonymized features | 203,769 transactions, 234,355 payments, 49 time steps | 4,545 illicit, 42,019 licit, 157,205 unknown |
+| [IBM HI-Small](https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml) | Simulated bank payments in 15 currencies | 5,078,345 payments | 5,177 laundering (0.1%), 3,209 with their scheme |
+| IBM LI-Small | A separate simulator run, rarer laundering | 6,924,049 payments | 1 in 1,942 laundering |
+| [Elliptic](https://www.kaggle.com/datasets/ellipticco/elliptic-data-set) | Real Bitcoin transactions | 203,769 transactions, 234,355 payments | 4,545 illicit, 42,019 licit |
 
-The simulated data is the main one, because real bank data is private and almost never says which scheme a laundering transaction belongs to. Elliptic checks whether the methods also work on real transactions.
+Real bank data is private and almost never says which scheme a laundering payment belongs to; the simulator records both. Elliptic checks that the methods work on real transactions. Exchange rates come from the data's own 72,170 cross-currency payments, because the simulator uses fixed 2020 rates (decision 7).
 
-## The pipeline so far
+## How it works
 
 ```mermaid
 flowchart LR
-  T[HI-Small_Trans.csv] --> I[Ingest<br/>explicit schema, validation]
-  P[HI-Small_Patterns.txt] --> L[Labels<br/>scheme per transaction]
-  I --> L --> R[Rates<br/>amounts in US dollars]
-  R --> C[(data/clean/txns<br/>Parquet by day)]
-  E[Elliptic CSVs] --> EL[Elliptic<br/>features, labels, payments]
-  EL --> CE[(data/clean/elliptic<br/>Parquet)]
+  subgraph Batch["Batch, with Spark"]
+    I[IngestMain<br/>check, label, US dollars] --> F[FeaturesMain<br/>29 account features]
+    F --> G[GraphFeaturesMain<br/>loops, go-betweens]
+    G --> S1[Stage1Main<br/>120 gradient-boosted trees]
+    S1 --> R[ReasonsMain<br/>rules DSL, lift]
+    S1 --> S2[Stage2Main<br/>which of 8 schemes]
+  end
+  subgraph Live["Live, without Spark"]
+    X[ModelExportMain<br/>trees to text] --> M[LiveMonitor / LiveDashboard<br/>Akka Streams, FeatureEngine]
+    M --> RE[RuleEngine actor]
+    M --> CK[CaseKeeper actor<br/>cases, SAR summaries]
+  end
+  subgraph Real["Real data"]
+    E[EllipticMain<br/>TableParser + Spark] --> EM[EllipticModelMain]
+  end
+  S1 --> X
 ```
 
-## Findings so far
+- **Ingest:** IBM files read with an explicit schema (two columns are both called "Account"); bad rows counted, not dropped. Elliptic's label and edge files parsed into case classes with TableParser, cross-checked against Spark.
+- **Features:** 34 per payment, each using only earlier hours, so nothing leaks from the future: the sender's and receiver's last 24 hours, payee history, pass-through timing, and graph paths (reciprocal payments, 3-step loops, scatter-gather go-betweens) in the 7 days before.
+- **Split by time:** train Sep 1–5, choose on Sep 6, report on Sep 7–10.
+- **Rules DSL:** `rule "New payee, over $5,000": pairPayments7d == 0 and amountPaidUsd > 5000`, parsed with parser combinators, evaluated as a Spark column in batch and in plain Scala live; a test checks they always agree.
+- **Reasons:** rules too, each shown only if its lift on the training days is at least 1.5×.
 
-1. **The last days of the simulation are mostly laundering.** Sep 11–18 hold only 1,108 transactions, but 59% of them are laundering, against 0.1% overall: they're the late steps of schemes that run past the main 10 days. A model that could see the date would learn "late means laundering", so the models leave date features out, and results are reported with and without those days.
-2. **The simulator uses its own fixed exchange rates, from 2020.** Every euro-to-dollar payment uses 1 EUR = 1.1718 USD, while the real rate in September 2022 was about 1.00. The rates (euro 1.17, yen 105.4, rupee 73.4, Bitcoin about $11,900) match real ones from around August–September 2020. So the pipeline reads the rates from the data's own 72,170 cross-currency transactions, rather than downloading real ones.
-3. **Laundering payments are bigger.** The median laundering payment is $5,879, against $891 for normal ones.
-4. **Weekends are quieter**, with less than half a weekday's transactions.
-5. **Illicit Bitcoin activity nearly disappears from Elliptic's time step 43**, which the Elliptic paper attributes to a dark market shutting down. Results on the last time steps need that context.
+## Run it
 
-## How the data is checked
+You need JDK 17 and sbt (or IntelliJ IDEA with the Scala plugin).
 
-| Check | Result |
-|---|---|
-| HI-Small rows read and rejected | 5,078,345 read, 0 rejected |
-| Laundering transactions | 5,177, as published |
-| Scheme labels | For all 8 schemes, the transactions matched = the transactions listed; none listed are missing or flagged as normal |
-| Exchange rates | Every currency has one; for almost every pair, 90% of rates lie within 0.1% of each other |
-| US-dollar amounts | Every row has one; paid and received never differ by more than 1% and more than $1 |
-| Elliptic | 203,769 transactions, labels and 234,355 payments, as published; no payment crosses time steps |
+1. Download the data into `data/raw/` (it's not committed): `HI-Small_Trans.csv` and `HI-Small_Patterns.txt` from IBM's dataset, and Elliptic's three CSV files into `data/raw/elliptic/`.
+2. `sbt test`
+3. In the sbt shell, one per line:
 
-Every function also has tests on small hand-made examples, and CI runs all of them on every pull request.
+```
+batch/runMain aml.batch.IngestMain
+batch/runMain aml.batch.FeaturesMain
+batch/runMain aml.batch.GraphFeaturesMain
+batch/runMain aml.batch.Stage1Main
+batch/runMain aml.batch.RulesMain
+batch/runMain aml.batch.ReasonsMain
+batch/runMain aml.batch.Stage2Main
+batch/runMain aml.batch.CasesMain
+batch/runMain aml.batch.EllipticMain
+batch/runMain aml.batch.EllipticModelMain
+batch/runMain aml.batch.RobustnessMain
+batch/runMain aml.batch.ModelExportMain
+batch/runMain aml.batch.ReplayExportMain
+monitor/runMain aml.monitor.LiveMonitor
+monitor/runMain aml.monitor.LiveDashboard
+```
 
 ## Project layout
 
 | Module | What's in it | Main libraries |
 |---|---|---|
-| `common` | Code shared by the other two: later, the rules language and model weights | Scala parser combinators |
-| `batch` | Loading data, features and models | Apache Spark 4 |
-| `monitor` | The live monitor | Akka typed actors and Streams |
+| `common` | Rules DSL, reasons, cases, the plain-Scala model and feature engine, IBM CSV reader | Scala parser combinators |
+| `batch` | Ingest, features, models, checks | Spark 4.0.1 (SQL, MLlib), TableParser |
+| `monitor` | Live monitor, actors, dashboard | Akka 2.8.8 typed actors and Streams, Akka HTTP |
 
-Spark and Akka sit in separate modules because their dependencies clash. See [docs/decisions.md](docs/decisions.md) for this and the other design decisions, and [docs/data.md](docs/data.md) for every column of the cleaned data.
-
-## Run it
-
-You need JDK 17 and sbt, or IntelliJ IDEA with the Scala plugin, which includes sbt.
-
-1. Clone the repo.
-2. Download the data into `data/raw/` (it's not committed, because it's large):
-   - From [IBM's dataset](https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml): `HI-Small_Trans.csv` and `HI-Small_Patterns.txt`, into `data/raw/`.
-   - From [Elliptic](https://www.kaggle.com/datasets/ellipticco/elliptic-data-set): its three CSV files, into `data/raw/elliptic/`.
-3. Run the tests: `sbt test`
-4. Load and check the data:
-   - `sbt "batch/runMain aml.batch.IngestMain"` (about 20 seconds on a laptop)
-   - `sbt "batch/runMain aml.batch.EllipticMain"` (about 10 seconds)
-
-The cleaned data goes to `data/clean/`.
-
-## Roadmap
-
-| Milestone | Parts | Status |
-|---|---|---|
-| M1: Data ingested | Load IBM transactions and scheme labels, exchange rates and US dollars, Elliptic | ✓ Done |
-| M2: Features | Each account's behavior over 24 hours; graph features: fan-out, fan-in, cycles, scatter-gather | Next |
-| M3: Stage 1, rules, reason codes | Is it laundering? A rules language, and a reason for every alert | |
-| M4: Stage 2 and real data | Which of the 8 schemes; the check on Elliptic | |
-| M5: Live monitor | Streaming alerts with Akka | |
-| M6: Write-up and demo | Results and a live demo | |
+Spark and Akka live in separate modules because their dependencies clash. [docs/decisions.md](docs/decisions.md) records 53 design decisions with their evidence; [docs/data.md](docs/data.md) describes every column of the cleaned data.
 
 ## How it's built
 
-Every part is one issue, built on its own branch and merged through a pull request after CI passes; `main` is protected, so nothing reaches it any other way. Each pull request explains what changed, why, and what it found on the real data.
+Every part is one GitHub issue, built on its own branch and merged through a pull request after CI passes; `main` is protected, so nothing reaches it any other way.
 
 ## Credits
 
-- **IBM HI-Small:** E. Altman et al., *Realistic Synthetic Financial Transactions for Anti-Money Laundering Models*, NeurIPS 2023 Datasets and Benchmarks.
+- **IBM AML data:** E. Altman et al., *Realistic Synthetic Financial Transactions for Anti-Money Laundering Models*, NeurIPS 2023 Datasets and Benchmarks.
 - **Elliptic:** M. Weber et al., *Anti-Money Laundering in Bitcoin: Experimenting with Graph Convolutional Networks for Financial Forensics*, KDD 2019 Workshop on Anomaly Detection in Finance.
 - See [ATTRIBUTION.md](ATTRIBUTION.md) for libraries and other help.
 

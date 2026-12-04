@@ -33,8 +33,7 @@ lazy val batch = (project in file("batch")).dependsOn(common).settings(
   libraryDependencies ++= Seq(
     "org.apache.spark"    %% "spark-sql"         % sparkVersion,
     "org.apache.spark"    %% "spark-mllib"       % sparkVersion,
-    "org.apache.spark"    %% "spark-graphx"      % sparkVersion,
-    "com.phasmidsoftware" %% "tableparser-spark" % "1.7.2",   // slide D2-43; fall back to 1.2.5 if it clashes with Spark 4.0.1
+    "com.phasmidsoftware" %% "tableparser-spark" % "1.7.2",   // Elliptic's classes and edge files (EllipticTables)
     scalaTest),
   fork := true,
   javaOptions ++= sparkJvmFlags,
@@ -49,7 +48,6 @@ lazy val monitor = (project in file("monitor")).dependsOn(common).settings(
   libraryDependencies ++= Seq(
     "com.typesafe.akka" %% "akka-actor-typed"         % akkaVersion,
     "com.typesafe.akka" %% "akka-stream"              % akkaVersion,
-    "com.typesafe.akka" %% "akka-http"                % "10.5.3",
     "com.typesafe.akka" %% "akka-http"                % "10.5.3",
     "ch.qos.logback"     % "logback-classic"          % "1.4.14",
     "com.typesafe.akka" %% "akka-actor-testkit-typed" % akkaVersion % Test,
