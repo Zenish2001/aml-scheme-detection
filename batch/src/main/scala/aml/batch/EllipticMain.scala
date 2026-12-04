@@ -59,6 +59,19 @@ object EllipticMain {
       println(f"Edges to a transaction that's absent: $dangling%,d   (expected 0)")
       println(f"Edges between different time steps:   $crossStep%,d   (expected 0: each time step is its own graph)")
 
+      // 2b. The same two files through TableParser, into typed case classes: both readers must agree
+      val typedClasses = EllipticTables.readClasses(s"$RawFolder/elliptic_txs_classes.csv")
+      val typedEdges   = EllipticTables.readEdges(s"$RawFolder/elliptic_txs_edgelist.csv")
+      (typedClasses, typedEdges) match {
+        case (scala.util.Success(c), scala.util.Success(e)) =>
+          val rows = c.toSeq
+          println(f"\nTableParser, classes:                 ${rows.size}%,d rows (Spark read ${classes.count()}%,d)")
+          println(f"TableParser, illicit / licit:         ${rows.count(_.isIllicit)}%,d / ${rows.count(_.isLicit)}%,d   (expected $ExpectedIllicit%,d / $ExpectedLicit%,d)")
+          println(f"TableParser, edges:                   ${e.size}%,d rows (Spark read $edgeCount%,d)")
+        case (c, e) =>
+          println(s"\nTableParser couldn't read the files: ${c.failed.toOption.orElse(e.failed.toOption).getOrElse("")}")
+      }
+
       // 3. How the labels spread over time
       println("\nTransactions per time step:")
       txns.groupBy("timeStep").agg(

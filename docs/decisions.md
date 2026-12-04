@@ -267,3 +267,26 @@ Each decision, why it was made, and the evidence behind it. Newest last.
 
 **Finding:** the first hour of IBM's files is a burst from the simulator starting up (most of LI-Small's first million lines). Every account's recent history has to be held in memory, so that one hour is more than the live monitor can hold, and it froze.
 **Decision:** files whose busiest hour holds more than 150,000 payments are refused at once, with the reason and a suggestion. Ordinary hours hold far fewer (about 60,000 in HI-Small's busiest test-day hours, 35,000 in LI-Small's Sep 3), so real traffic is unaffected. The monitor runs in its own JVM with 6 GB, and whichever was asked for last, an upload or the test days, wins.
+
+## 50. TableParser reads Elliptic's narrow files; Spark reads the wide ones
+
+**Decision:** `EllipticTables` parses `elliptic_txs_classes.csv` and `elliptic_txs_edgelist.csv` into typed case classes (`EllipticClass`, `EllipticEdge`) with Prof. Hillyard's TableParser, as the course's spark-csv module does: a column helper (the header's `class` is a Scala keyword, so the field is `label`), `cellParser2`, and a forgiving `HeadedCSVTableParser` that skips bad rows. `EllipticMain` reads both files both ways and prints the counts side by side.
+**Why not everywhere:** IBM's 5 million rows go straight into Spark, where an explicit schema is faster and keeps bad rows countable (decisions 2 and 3); TableParser builds the whole table in memory first. Elliptic's features file has 167 columns, more than a case class can sensibly hold. The two narrow files are where a typed parser fits.
+**Evidence:** `EllipticTablesSpec` checks the typed rows, the `class` alias and that a bad row is skipped rather than failing the file.
+
+## 51. Graph features from Spark joins, not GraphFrames
+
+**Decision:** The proposal named GraphFrames motif queries. The graph features (decision 16) are instead two-step paths built with Spark joins over hourly edges, with the 15 hub accounts left out as go-betweens; GraphX and GraphFrames are not used, and GraphX was removed from the build.
+**Why:** A motif such as `(a)-[e1]->(b); (b)-[e2]->(c); (c)-[e3]->(a)` matches every triangle in the graph before any time filter applies, which on 5 million payments with hubs is far too large. The joins keep only paths whose steps happen in order within 7 days, store each path once with lists of hours, and run in about a minute.
+**Evidence:** a brute-force check recomputes `reciprocal7d`, `cyclePaths7d` and `scatterGatherPaths7d` payment by payment for about 1,050 sampled payments, with 0 mismatches. Cases are grouped by shared accounts in plain Scala (`Cases`, `CaseKeeper`), which the live monitor can also run, instead of GraphFrames' connected components.
+
+## 52. Cross-rail laundering isn't in the data
+
+**Finding:** The proposal planned features for money that switches between bank rails and Bitcoin. IBM's simulator never does this: no account receives through one rail and pays through the other within a day (decision 17's finding), and none of the 370 listed attempts uses Bitcoin. Elliptic has only Bitcoin.
+**Decision:** the cross-rail feature stays, but the claim is replaced by what the data shows: Bitcoin laundering is a separate blind spot (decision 35), and Elliptic shows a Bitcoin-only model works (decision 36). "Recall with and without a Bitcoin hop" from the proposal becomes "recall on Bitcoin against bank payments": 0 of 22 against 17.2%.
+
+## 53. The dashboard as an analyst's console, with triage
+
+**Decision:** the dashboard (`monitor/src/main/resources/dashboard/index.html`) is laid out as an analyst's workspace: an alert queue on the left, an investigation pane in the middle, and the model against the rules, cases and the schemes caught on the right. Opening an alert shows its score against the threshold, the sender and receiver, its reasons with their lift, the facts the model saw and its case. Accounts are clickable everywhere and searchable (press `/`), with every alert that touched them drawn as a network. Each alert can be escalated, dismissed or marked reviewed, with a note, from buttons or the keyboard (`e`, `d`, `r`; `j` and `k` move through the queue), and the decisions can be exported as CSV. It has light and dark themes and works on a phone.
+**Why:** this is the "analyst triage" from the proposal's "if we finish on time" list. Triage is kept in the browser (`localStorage`, per replay or file) so the monitor's server, and its tested JSON, stay unchanged.
+**Account lookups:** they run over the alerts held in the page (the latest 400), in well under the proposal's 2-second target.
