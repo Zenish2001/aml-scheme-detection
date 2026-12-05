@@ -17,7 +17,7 @@ Built for CSYE 7200 Big-Data Systems Engineering Using Scala (Fall 2026, Prof. R
 ## Quick start
 
 ```bash
-sbt test                                  # 111 tests, no data needed
+sbt test                                  # 112 tests, no data needed
 ```
 
 With HI-Small downloaded into `data/raw/` (see [data/README.md](data/README.md)), the shortest path to the live dashboard is six batch programs, then the monitor. In the sbt shell:
@@ -88,7 +88,7 @@ Each is a number we said we would measure and report, met or not. Sources are in
 | Batch throughput | HI-Small end to end < 20 min | about 9 min, adding up each program's run time | ✅ |
 | Data validation | every row counted | 5,078,345 read, 0 rejected | ✅ |
 | Rule changes | no recompilation | rules are read from `rules/*.rules` on every run | ✅ |
-| Testing | every feature, rule and actor tested in CI | 111 tests (52 batch, 38 common, 21 monitor), all passing in GitHub Actions | ✅ |
+| Testing | every feature, rule and actor tested in CI | 112 tests (53 batch, 38 common, 21 monitor), all passing in GitHub Actions | ✅ |
 
 **What didn't work, and why.** Our graph features add nothing on Elliptic, because its aggregated features are already built from each transaction's neighbours. The simulator never moves money between bank rails and Bitcoin, so the planned cross-rail analysis became a finding: Bitcoin laundering is a blind spot (0 of 22 caught), and a real system would need one model per rail (decisions 35 and 52).
 
@@ -161,7 +161,7 @@ monitor/runMain aml.monitor.LiveDashboard
 | Module | What's in it | Main libraries | Tests |
 |---|---|---|---|
 | [`common`](common/README.md) | Rules DSL, reasons, cases, the plain-Scala model and feature engine, IBM CSV reader | Scala parser combinators | 38 |
-| [`batch`](batch/README.md) | Ingest, features, models, checks | Spark 4.0.1 (SQL, MLlib), TableParser | 52 |
+| [`batch`](batch/README.md) | Ingest, features, models, checks | Spark 4.0.1 (SQL, MLlib), TableParser | 53 |
 | [`monitor`](monitor/README.md) | Live monitor, actors, dashboard | Akka 2.8.8 typed actors and Streams, Akka HTTP | 21 |
 
 Also: [`rules/`](rules) holds the hand-written rules and the reasons, read on every run; [`docs/`](docs/README.md) the decisions and the data dictionary.

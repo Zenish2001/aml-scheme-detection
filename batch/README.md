@@ -16,7 +16,7 @@ Programs further down read what the earlier ones wrote. The first six are all th
 | 4 | `Stage1Main` | `data/clean/features_graph` | `data/models/stage1`, `data/clean/scores` | PR-AUC of logistic regression and two GBT models; alerts at daily budgets; the model against simple rules; feature importances |
 | 5 | `ModelExportMain` | `data/models/stage1` | `data/models/stage1-trees.txt` | Plain-Scala scores against Spark's (identical to 4.44e-16), time per payment |
 | 6 | `ReplayExportMain [dataset]` | `features_graph`, the trees, `rules/reasons.rules` | `data/replay/<dataset>`, `data/models/monitor-settings.txt` | The alert threshold (about 100 alerts a day) and the reasons kept |
-| 7 | `RulesMain [file]` | `rules/aml.rules`, scores | | Each hand-written rule on the test days, against the model at the same alert count |
+| 7 | `RulesMain [file]` | `rules/aml.rules`, scores | | Each hand-written rule on the test days, against the model at the same alert count, and whether 2× is possible at all |
 | 8 | `ReasonsMain` | `rules/reasons.rules`, scores | `data/clean/alerts`, `alerts_json` | Each reason's lift; reasons for the top 100 alerts a day |
 | 9 | `Stage2Main` | scores, alerts | `data/models/stage2`, `data/clean/scheme_predictions` | Which of 8 schemes: accuracy and macro F1 against always guessing the commonest |
 | 10 | `CasesMain` | `features_graph` | `data/clean/cases` | Naming the scheme from a case's shape instead of one payment |
@@ -25,7 +25,7 @@ Programs further down read what the earlier ones wrote. The first six are all th
 | 13 | `FeatureEngineCheckMain [day]` | `features_graph` | | The live FeatureEngine against Spark on every value of a day (16,896,285, all identical) |
 | 14 | `EllipticMain` | `data/raw/elliptic/*.csv` | `data/clean/elliptic` | Counts against the published ones; Spark and TableParser readers agree |
 | 15 | `EllipticModelMain` | `data/clean/elliptic` | | Illicit F1 on time steps 35-49 (0.825, against 0.788 in the paper) |
-| 16 | `EllipticGraphMain` | `data/clean/elliptic` | | Whether our graph features help on real Bitcoin data (they don't: decision 43) |
+| 16 | `EllipticGraphMain` | `data/clean/elliptic` | | Whether our graph features (neighbour counts and neighbour averages) raise PR-AUC on real Bitcoin data, over the local features and over all 165 |
 
 The whole HI-Small pipeline takes about 9 minutes on a laptop. Spark is given 6 GB (`-Xmx6g` in `build.sbt`).
 
@@ -54,4 +54,4 @@ By time, never at random, so the model is always judged on days after the ones i
 
 ## Tests
 
-`sbt batch/test` runs 52 tests on small hand-made samples in `src/test/resources`, with a local Spark session; no download needed.
+`sbt batch/test` runs 53 tests on small hand-made samples in `src/test/resources`, with a local Spark session; no download needed.
