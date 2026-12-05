@@ -10,6 +10,8 @@ Built for CSYE 7200 Big-Data Systems Engineering Using Scala (Fall 2026, Prof. R
 
 **Status:** milestones M1–M5 are done and released (`v0.1-ingest` to `v0.5-live-monitor`), plus the "if we finish on time" extras: analyst hours, SAR-style summaries, a rule-engine actor, live features identical to Spark, checking your own file, and analyst triage. Remaining: M6, the write-up and demo.
 
+![The live dashboard, replaying HI-Small's test days](docs/dashboard.png)
+
 **Contents:** [Results](#headline-results-hi-small-test-days-sep-710-never-seen-in-training) · [Dashboard](#the-live-dashboard) · [Acceptance criteria](#acceptance-criteria-from-the-proposal) · [Data](#data) · [How it works](#how-it-works) · [Run it](#run-it) · [Project layout](#project-layout)
 
 ## Quick start
