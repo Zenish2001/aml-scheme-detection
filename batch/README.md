@@ -26,6 +26,7 @@ Programs further down read what the earlier ones wrote. The first six are all th
 | 14 | `EllipticMain` | `data/raw/elliptic/*.csv` | `data/clean/elliptic` | Counts against the published ones; Spark and TableParser readers agree |
 | 15 | `EllipticModelMain` | `data/clean/elliptic` | | Illicit F1 on time steps 35-49 (0.825, against 0.788 in the paper) |
 | 16 | `EllipticGraphMain` | `data/clean/elliptic` | | Whether our graph features (neighbour counts and neighbour averages) raise PR-AUC on real Bitcoin data, over the local features and over all 165 |
+| 17 | `RuleRecallMain [rule]` | `features_graph`, `rules/aml.rules` | | Four versions of the model aimed at recall at one rule's alert count (by default "new payee, over $5,000"), chosen on Sep 6, measured once on the test days, and what it still misses |
 
 The whole HI-Small pipeline takes about 9 minutes on a laptop. Spark is given 6 GB (`-Xmx6g` in `build.sbt`).
 
