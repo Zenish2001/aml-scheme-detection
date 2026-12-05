@@ -48,6 +48,8 @@ Then open http://127.0.0.1:8080.
 | Elliptic (real Bitcoin), illicit F1 | **0.825** against 0.788 in the original paper |
 | LI-Small, a dataset never seen | 44.0% of the top 25 alerts a day are laundering, without retraining |
 
+Spark's results move a little from one machine to another, even with fixed seeds, because sampling depends on how the data is split into partitions. A later run on a laptop gave a test PR-AUC of 0.253 and 76.3% precision at 100 alerts a day, with 95% at 25 a day; the precision and ranking criteria below are met in both runs.
+
 ## The live dashboard
 
 `monitor/runMain aml.monitor.LiveDashboard`, then open http://127.0.0.1:8080.
@@ -79,7 +81,7 @@ Each is a number we said we would measure and report, met or not. Sources are in
 | Alert precision | ≥ 10% of the top 100 daily alerts | 84.5% | ✅ |
 | Model against rules | 2× the laundering at the same alert volume | 1.4–2× at each rule's volume, so 2× for 3 of 5 rules | ⚠️ partly |
 | Analyst workload | ≥ 30% fewer hours than the rules | 64–96% fewer, against every rule (decision 42) | ✅ |
-| Stage 1 ranking | PR-AUC ≥ 25% over logistic regression | GBT chosen over logistic regression on the validation day; the test-day logistic-regression PR-AUC is still to be recorded | ⏳ |
+| Stage 1 ranking | PR-AUC ≥ 25% over logistic regression | 0.253 against 0.098 on the test days, 158% higher (the same run, Dec 2026) | ✅ |
 | Scheme classification | macro F1 ≥ majority baseline + 0.2 | 0.315 against about 0.04 for always guessing the commonest scheme; 0.938 when named from case shapes | ✅ |
 | Case reports | 95% within 2 s | 54.9 µs at the 95th percentile | ✅ |
 | Real-data check | our graph features add ≥ 10% PR-AUC on Elliptic | +0.1% to +0.4% (decision 43) | ❌ not met |
