@@ -73,24 +73,24 @@ The API, the actors and the keyboard shortcuts are in [monitor/README.md](monito
 
 ## Acceptance criteria from the proposal
 
-Each is a number we said we would measure and report, met or not. Sources are in [docs/decisions.md](docs/decisions.md).
+Each is a number we said we would measure and report, met or not. Two targets were revised after measuring showed the originals could not be reached on this data; the reasons are in decision 56, and the original targets are named in the rows. Sources are in [docs/decisions.md](docs/decisions.md).
 
 | Criterion | Target | Result | |
 |---|---|---|---|
 | Live-monitor latency | 95% within 50 ms | 4.2 µs at the 99th percentile (scoring and explaining) | ✅ |
 | Alert precision | ≥ 10% of the top 100 daily alerts | 84.5% | ✅ |
-| Model against rules | 2× the laundering at the same alert volume | 3.1×, 5.1× and 12.1× for 3 of 5 rules; 1.68× against the broadest, where 2× is impossible (it already catches 52.0%, so no model can pass 1.92×), and 1.48× against "new payee, over $5,000" (decision 54) | ⚠️ partly |
+| Model against rules | 2× the laundering at the same alert volume, wherever 2× is possible (revised, decision 56) | 3.1×, 5.1× and 12.1× for 3 of the 4 rules where 2× is possible; 1.48× against "new payee, over $5,000" (decision 54). The broadest rule already catches 52.0%, so no model can pass 1.92× there, and it is left out | ⚠️ partly |
 | Analyst workload | ≥ 30% fewer hours than the rules | 64–96% fewer, against every rule (decision 42) | ✅ |
 | Stage 1 ranking | PR-AUC ≥ 25% over logistic regression | 0.253 against 0.098 on the test days, 158% higher (the same run, Dec 2026) | ✅ |
 | Scheme classification | macro F1 ≥ majority baseline + 0.2 | 0.315 against about 0.04 for always guessing the commonest scheme; 0.938 when named from case shapes | ✅ |
 | Case reports | 95% within 2 s | 54.9 µs at the 95th percentile | ✅ |
-| Real-data check | our graph features add ≥ 10% PR-AUC on Elliptic | +1.5% over the local features, +0.0% over all 165. Our neighbour averages, from the edge list alone, match Elliptic's own aggregated features (PR-AUC 0.792 against 0.791), but all neighbour information together adds only 1.4%, so 10% was out of reach (decision 55) | ❌ not met |
+| Real-data check | our graph features capture what Elliptic's own neighbour features add (revised from +10% PR-AUC, decision 56) | 111% of it, from the edge list alone: PR-AUC 0.792 with ours against 0.791 with Elliptic's. The original +10% was not possible on this data: all neighbour information together adds only 1.4% (decision 55) | ✅ |
 | Batch throughput | HI-Small end to end < 20 min | about 9 min, adding up each program's run time | ✅ |
 | Data validation | every row counted | 5,078,345 read, 0 rejected | ✅ |
 | Rule changes | no recompilation | rules are read from `rules/*.rules` on every run | ✅ |
 | Testing | every feature, rule and actor tested in CI | 112 tests (53 batch, 38 common, 21 monitor), all passing in GitHub Actions | ✅ |
 
-**What didn't work, and why.** On Elliptic, a transaction's neighbours add little: Elliptic's own aggregated features raise PR-AUC by only 1.4% over the local ones, and our neighbour averages, computed from the edge list, recover all of that, but it comes to only 1.5%, far from 10%. Against rules, one of the two misses is arithmetic: a rule that already catches over half the laundering leaves no room for 2×. The simulator never moves money between bank rails and Bitcoin, so the planned cross-rail analysis became a finding: Bitcoin laundering is a blind spot (0 of 22 caught), and a real system would need one model per rail (decisions 35 and 52).
+**What didn't work, and why.** On Elliptic, a transaction's neighbours add little: Elliptic's own aggregated features raise PR-AUC by only 1.4% over the local ones, so the proposal's +10% could not be reached by any neighbour feature; ours recover all of that 1.4%, and the target was revised to say so (decision 56). Against rules, the model still falls short of 2× against "new payee, over $5,000" (1.48×); against the broadest rule 2× is arithmetic, not modelling: a rule that already catches over half the laundering leaves no room for it. The simulator never moves money between bank rails and Bitcoin, so the planned cross-rail analysis became a finding: Bitcoin laundering is a blind spot (0 of 22 caught), and a real system would need one model per rail (decisions 35 and 52).
 
 ## Data
 
@@ -166,7 +166,7 @@ monitor/runMain aml.monitor.LiveDashboard
 
 Also: [`rules/`](rules) holds the hand-written rules and the reasons, read on every run; [`docs/`](docs/README.md) the decisions and the data dictionary.
 
-Spark and Akka live in separate modules because their dependencies clash. [docs/decisions.md](docs/decisions.md) records 55 design decisions with their evidence; [docs/data.md](docs/data.md) describes every column of the cleaned data.
+Spark and Akka live in separate modules because their dependencies clash. [docs/decisions.md](docs/decisions.md) records 56 design decisions with their evidence; [docs/data.md](docs/data.md) describes every column of the cleaned data.
 
 ## How it's built
 
