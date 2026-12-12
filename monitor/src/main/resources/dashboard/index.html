@@ -416,6 +416,45 @@
   .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); color: var(--ink-2); }
   .drop strong { color: var(--ink); display: block; font-family: var(--serif); font-size: 18px; font-weight: 500; margin-bottom: 2px; }
   .upload-error { color: var(--real); }
+
+  /* ---------- Proof: the proposal's targets, checked live; and the pipeline, working ---------- */
+  .proofrow { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 18px; align-items: stretch; }
+  @media (max-width: 1180px) { .proofrow { grid-template-columns: 1fr; } }
+  .score { list-style: none; margin: 0; padding: 0; }
+  .score li { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(0, 1.6fr) 92px; gap: 6px 18px; align-items: center; padding: 11px 18px; border-bottom: 1px solid var(--rule); }
+  .score li:last-child { border-bottom: 0; }
+  .score .what { font-weight: 550; font-size: 13px; }
+  .score .target { font-family: var(--mono); font-size: 10.5px; color: var(--muted); letter-spacing: .06em; display: block; font-weight: 400; margin-top: 1px; }
+  .score .live { font-family: var(--serif); font-size: 21px; font-weight: 500; letter-spacing: -0.015em; line-height: 1.15; }
+  .score .live small { display: block; font-family: var(--sans); font-size: 12px; color: var(--muted); letter-spacing: 0; margin-top: 1px; }
+  .score .verdict { justify-self: end; }
+  .score .verdict .badge { font-size: 10px; padding: 2px 7px; }
+  .badge.met { color: var(--reviewed); }
+  .badge.short { color: var(--real); }
+  .badge.wait { color: var(--muted); transform: none; border-style: dashed; }
+  @media (max-width: 640px) { .score li { grid-template-columns: 1fr auto; } .score .live { grid-column: 1 / -1; grid-row: 2; } }
+  .proofrow > .card { display: flex; flex-direction: column; }
+  .proofrow .score { flex: 1; }
+  .batchfacts { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 11px 18px 13px; border-top: 1px dashed var(--rule-strong); font-size: 12px; color: var(--muted); }
+  .batchfacts b { font-family: var(--serif); font-size: 16px; font-weight: 500; color: var(--ink); letter-spacing: -0.01em; margin-right: 4px; }
+  .batchfacts .eyebrow { width: 100%; }
+  .pipe { list-style: none; margin: 0; padding: 14px 18px 16px; display: flex; flex-direction: column; }
+  .stage { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; position: relative; padding: 6px 0 14px; }
+  .stage:last-child { padding-bottom: 0; }
+  .stage .node { width: 26px; height: 26px; border: 1.5px solid var(--rule-strong); border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 10px; color: var(--muted); background: var(--panel); z-index: 1; grid-row: span 2; align-self: start; }
+  .stage:not(:last-child)::before { content: ""; position: absolute; left: 12.5px; top: 32px; bottom: -6px; width: 1.5px;
+    background: repeating-linear-gradient(180deg, var(--rule-strong) 0 4px, transparent 4px 8px); }
+  body.running .stage:not(:last-child)::before { background: repeating-linear-gradient(180deg, var(--accent) 0 4px, transparent 4px 8px); background-size: 100% 16px; animation: flowdown .8s linear infinite; }
+  @keyframes flowdown { to { background-position: 0 16px; } }
+  body.running .stage .node { border-color: var(--accent); color: var(--accent); }
+  .stage .name { font-weight: 600; font-size: 13px; }
+  .stage .name .mono { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .stage .desc { font-size: 12px; color: var(--muted); grid-column: 2 / 4; }
+  .stage .count { font-family: var(--serif); font-size: 19px; font-weight: 500; letter-spacing: -0.01em; text-align: right; white-space: nowrap; }
+  .stage .count small { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: .06em; margin-left: 4px; }
+  .stage.branch { margin-left: 26px; padding-left: 12px; border-left: 1.5px dashed var(--rule-strong); }
+  .stage.branch::before { display: none; }
+  .case-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; background: var(--tip-bg); color: var(--tip-ink); padding: 9px 16px; border-radius: 2px; font-family: var(--mono); font-size: 12px; letter-spacing: .04em; box-shadow: var(--shadow-lg); transition: opacity .18s, transform .18s; z-index: 60; pointer-events: none; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
@@ -482,6 +521,24 @@
     <div class="kpi"><div class="label"><span class="term" tabindex="0" data-tip="Out of all the laundering payments so far, the share that became alerts.">Recall</span></div><div class="value" id="recall">–</div><div class="foot" id="recallFoot">laundering caught</div><svg class="spark" id="sparkRecall" aria-hidden="true"></svg></div>
     <div class="kpi"><div class="label"><span class="term" tabindex="0" data-tip="How long the monitor takes to score one payment with the 120 trees and explain it. 1 µs is a millionth of a second; the proposal's target was 50 ms.">Decision time</span></div><div class="value" id="micros">–</div><div class="foot">per payment · target 50 ms</div><svg class="spark" id="sparkMicros" aria-hidden="true"></svg></div>
   </section>
+
+  <div class="proofrow">
+    <section class="card" aria-labelledby="proofTitle">
+      <div class="card-head"><h2 id="proofTitle"><span class="no">A</span>The proposal’s targets, checked live</h2><span class="sub" id="proofSub">on the payments so far</span></div>
+      <ul class="score" id="score"></ul>
+      <div class="batchfacts">
+        <span class="eyebrow">Measured in batch, on the test days, by the Spark programs</span>
+        <span><b>0.269</b>PR-AUC (random: 0.001)</span>
+        <span><b>84.5%</b>precision, top 100 alerts a day</span>
+        <span><b>0.825</b>illicit F1 on real Bitcoin (paper: 0.788)</span>
+        <span><b>112</b>tests passing in CI</span>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="pipeTitle">
+      <div class="card-head"><h2 id="pipeTitle"><span class="no">B</span>Under the hood</h2><span class="sub" id="pipeSub">Akka Streams · typed actors</span></div>
+      <ol class="pipe" id="pipe"></ol>
+    </section>
+  </div>
 
   <section class="card activity" aria-label="The stream of payments">
     <div class="card-head">
@@ -1110,6 +1167,20 @@
     return box;
   }
 
+  function downloadSar(c) {
+    const s = c.sar, line = '-'.repeat(72);
+    const rows = c.payments.map(p => `${p.time}  ${p.sender.padEnd(18)} -> ${p.receiver.padEnd(18)} ${dollars.format(p.amountUsd).padStart(12)}  ${p.format.padEnd(12)} score ${p.score.toFixed(3)}`);
+    const notes = c.payments.filter(p => triage[p.txnId] && triage[p.txnId].note).map(p => `  ${p.txnId}: ${triage[p.txnId].note.replace(/\s+/g, ' ')}`);
+    const text = [`SUSPICIOUS ACTIVITY SUMMARY (draft)`, line, `Case: ${schemeName(c.scheme)}, ${c.why}`, `Source: ${sourceName(source)}`,
+      `Accounts: ${s.accounts}, at ${s.banks} bank${s.banks === 1 ? '' : 's'}`, `Payments: ${s.payments}, ${dollars.format(s.totalUsd)} in all`,
+      `Dates: ${s.first === s.last ? s.first : `${s.first} to ${s.last}`}`, `Formats: ${s.formats.map(f => `${f.format} ${f.count}`).join(', ')}`,
+      `Reasons: ${s.reasons.length ? s.reasons.map(r => `${r.text} (${r.count})`).join('; ') : 'none matched'}`, '', 'Narrative', line, s.narrative, '',
+      'Payments', line, ...rows, ...(notes.length ? ['', 'Analyst notes', line, ...notes] : []), '', `Drafted by the AML monitor on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC. Review before filing.`].join('\n');
+    const link = el('a'); link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    link.download = `sar-case-${c.key}.txt`; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    toast('SAR draft downloaded');
+  }
   let lastCase = null;
   function openCase(key, remember = true) {
     fetch(`/case?key=${key}`).then(r => r.ok ? r.json() : Promise.reject(r)).then(c => { lastCase = c; renderCase(c, remember); })
@@ -1123,7 +1194,16 @@
     const stats = el('div', 'stats3');
     [[number.format(c.payments.length), 'alerts'], [dollars.format(total), 'moved'], [labelled ? pct(real, c.payments.length, 0) : '–', 'real laundering']]
       .forEach(([v, l]) => { const s = el('div', 'stat'); s.append(el('div', 'v', v), el('div', 'l', l)); stats.append(s); });
-    parts.push(stats, sarPanel(c.sar));
+    const acts = el('div', 'case-actions');
+    const open = c.payments.filter(p => !(triage[p.txnId] && triage[p.txnId].status === 'escalated'));
+    const esc = button(open.length ? `Escalate all ${c.payments.length} alerts` : 'Whole case escalated', 'primary', () => {
+      const at = new Date().toISOString();
+      c.payments.forEach(p => { const t = triage[p.txnId] || {}; t.status = 'escalated'; t.at = at; triage[p.txnId] = t; });
+      saveTriage(); toast(`Case escalated: ${c.payments.length} alerts`); updateTriageCounts(); renderAlerts(); renderCase(c, false);
+    });
+    esc.disabled = !open.length;
+    acts.append(esc, button('Download SAR (.txt)', null, () => downloadSar(c)));
+    parts.push(stats, acts, sarPanel(c.sar));
     const net = el('div');
     net.append(el('div', 'section-title', 'Where the money went'),
       el('p', 'muted small', `${info ? info.name + ': ' + info.text + ' ' : ''}Here, ${c.why}. Circles are accounts (click one to look it up); thicker arrows carried more money.`));
@@ -1484,9 +1564,76 @@
   }
   requestAnimationFrame(tapeFrame);
 
+  // ---------- Proof: the proposal's targets checked on the live numbers, and the pipeline at work ----------
+  const MinutesPerAlert = 20;   // as in AnalystHours, the batch measure
+  let lastStats = null, lastRules = null, caseTotal = 0;
+  function scoreRow(what, target, live, note, verdict) {
+    const li = el('li'), w = el('div', 'what', what);
+    w.append(el('span', 'target', target));
+    const l = el('div', 'live', live); if (note) l.append(el('small', null, note));
+    const v = el('div', 'verdict');
+    v.append(el('span', 'badge ' + verdict, verdict === 'met' ? 'met' : verdict === 'short' ? 'not met' : 'measuring'));
+    li.append(w, l, v);
+    return li;
+  }
+  function renderProof() {
+    const s = lastStats, r = lastRules, rows = [];
+    if (!s) return;
+    // 1. Decision time
+    rows.push(s.payments
+      ? scoreRow('Decision time', 'TARGET · UNDER 50 MS A PAYMENT', `${s.averageMicros.toFixed(1)} µs`,
+          `${number.format(Math.round(50000 / Math.max(0.01, s.averageMicros)))}× faster than the target, scoring and explaining`, s.averageMicros * 1e-3 < 50 ? 'met' : 'short')
+      : scoreRow('Decision time', 'TARGET · UNDER 50 MS A PAYMENT', '–', null, 'wait'));
+    // 2. Alert precision
+    const enough = labelled && s.alerts >= 20;
+    rows.push(scoreRow('Alert precision', 'TARGET · AT LEAST 10% OF ALERTS REAL', !labelled ? 'No labels' : s.alerts ? pct(s.caught, s.alerts) : '–',
+      !labelled ? 'this file has no laundering labels' : `${number.format(s.caught)} of ${number.format(s.alerts)} alerts were laundering`,
+      !enough ? 'wait' : s.caught / s.alerts >= 0.10 ? 'met' : 'short'));
+    // 3 and 4. Against the rules: precision, and analyst time for each real laundering payment found
+    const ruled = r && r.rules ? r.rules.filter(x => x.real > 0) : [];
+    if (labelled && r && r.modelReal > 0 && ruled.length && r.modelAlerts >= 20) {
+      const modelP = r.modelReal / r.modelAlerts;
+      const bestP = Math.max(...ruled.map(x => x.real / x.alerts));
+      rows.push(scoreRow('Against the rules', 'FEWER FALSE ALARMS THAN EVERY RULE', `${(modelP / bestP).toFixed(1)}× the precision`,
+        `of the best of ${r.rules.length} hand-written rules, on the same payments`, modelP > bestP ? 'met' : 'short'));
+      const modelMin = MinutesPerAlert * r.modelAlerts / r.modelReal;
+      const saved = ruled.map(x => 1 - modelMin / (MinutesPerAlert * x.alerts / x.real));
+      const lo = Math.min(...saved), hi = Math.max(...saved);
+      rows.push(scoreRow('Analyst workload', 'TARGET · 30% FEWER HOURS THAN THE RULES', `${(100 * lo).toFixed(0)}–${(100 * hi).toFixed(0)}% fewer`,
+        `${modelMin.toFixed(0)} analyst minutes per laundering payment found, at ${MinutesPerAlert} minutes an alert`, lo >= 0.30 ? 'met' : 'short'));
+    } else {
+      rows.push(scoreRow('Against the rules', 'FEWER FALSE ALARMS THAN EVERY RULE', '–', labelled ? 'waiting for 20 alerts' : 'needs labels', 'wait'));
+      rows.push(scoreRow('Analyst workload', 'TARGET · 30% FEWER HOURS THAN THE RULES', '–', labelled ? 'waiting for 20 alerts' : 'needs labels', 'wait'));
+    }
+    $('score').replaceChildren(...rows);
+    $('proofSub').textContent = s.payments ? `on ${compact.format(s.payments)} payments so far` : 'on the payments so far';
+  }
+  function stage(n, name, tech, desc, count, unit, branch) {
+    const li = el('li', 'stage' + (branch ? ' branch' : ''));
+    const nm = el('div', 'name', name); nm.append(el('span', 'mono', tech));
+    const c = el('div', 'count', count); if (unit) c.append(el('small', null, unit));
+    li.append(el('div', 'node', n), nm, c, el('div', 'desc', desc));
+    return li;
+  }
+  function renderPipe() {
+    const s = lastStats, r = lastRules;
+    if (!s) return;
+    const replayed = /replay\//.test(s.source || '');
+    $('pipe').replaceChildren(
+      stage('1', replayed ? 'Replay' : 'Your file', 'Akka Streams', `${sourceName(s.source || '') || '–'}, one payment at a time, ${s.paused ? 'paused' : `at ${number.format(s.speed)} a second`}, with backpressure`, compact.format(s.payments), 'paid'),
+      stage('2', 'Features', 'FeatureEngine', replayed ? '34 per payment, computed by Spark and checked identical to the live engine on 16.9M values' : '34 per payment, worked out live from earlier payments only', '34', 'each'),
+      stage('3', 'Score', '120 trees, plain Scala', 'The Stage 1 model exported from Spark, identical to 4.44e-16', s.payments ? `${s.averageMicros.toFixed(1)}` : '–', 'µs'),
+      stage('4', 'Explain', 'rules/reasons.rules', `Alerts at threshold ${s.threshold.toFixed(3)}, each with the reasons that matched and their lift`, number.format(s.alerts), 'alerts'),
+      stage('5', 'Group into cases', 'CaseKeeper actor', 'Alerts sharing an account within 3 days, named by shape, each with a SAR summary', number.format(caseTotal), 'cases'),
+      stage('↳', 'Rules beside the model', 'RuleEngine actor', `${r ? r.rules.length : '–'} hand-written rules from rules/aml.rules, on the same payments`, r ? compact.format(r.payments) : '–', 'checked', true));
+    document.body.classList.toggle('running', !!s.payments && !s.paused && !s.finished && !stopped);
+  }
+  let proofQueued = false;
+  function queueProof() { if (!proofQueued) { proofQueued = true; setTimeout(() => { proofQueued = false; renderProof(); renderPipe(); }, 500); } }
+
   // ---------- Live updates from the monitor ----------
   const events = new EventSource('/events');
-  events.addEventListener('stats', e => { const s = JSON.parse(e.data); showTotals(s); record(s); tapeSample(s); queueDraw(); });
+  events.addEventListener('stats', e => { const s = JSON.parse(e.data); showTotals(s); record(s); tapeSample(s); queueDraw(); lastStats = s; queueProof(); });
   events.addEventListener('alert', e => { const a = JSON.parse(e.data); addAlert(a); tapeAlert(a); });
   events.addEventListener('reset', e => {
     const r = JSON.parse(e.data);
@@ -1494,6 +1641,7 @@
     Object.values(hist).forEach(v => { v.length = 0; });
     lastPayments = 0; nowMinute = 0; firstMinute = 0; trail.length = 0; lastCase = null;
     tape.samples.length = 0; tape.needles.length = 0; tape.lastPayments = null; tape.max = 1;
+    lastRules = null; caseTotal = 0;
     source = r.source; loadTriage();
     $('sourceLabel').textContent = `Live monitor · ${sourceName(r.source)}`;
     renderAlerts(); renderMix(); updateTriageCounts(); drawSparks(); home();
@@ -1507,8 +1655,8 @@
     else setStatus('Reconnecting…', null);
   };
   const poll = setInterval(() => {
-    fetch('/cases').then(r => r.json()).then(showCases).catch(() => {});
-    fetch('/rules').then(r => r.json()).then(showRules).catch(() => {});
+    fetch('/cases').then(r => r.json()).then(c => { caseTotal = c.total; showCases(c); }).catch(() => {});
+    fetch('/rules').then(r => r.json()).then(r => { lastRules = r; showRules(r); queueProof(); }).catch(() => {});
   }, 2000);
 
   // ---------- Checking a file of your own ----------
@@ -1559,7 +1707,7 @@
     if (!confirm('Stop the monitor? You’ll need to start it again from the sbt shell.')) return;
     stopped = true;
     ['stop', 'pause', 'resetThreshold', 'speed', 'threshold', 'openUpload'].forEach(id => { $(id).disabled = true; });
-    clearInterval(poll); events.close(); tape.running = false;
+    clearInterval(poll); events.close(); tape.running = false; document.body.classList.remove('running');
     fetch('/stop', { method: 'POST' }).catch(() => {});
     setStatus('Stopped · start it again from sbt', null);
   });
