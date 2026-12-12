@@ -8,9 +8,9 @@ Money launderers move dirty money through chains of accounts until it looks clea
 
 Built for CSYE 7200 Big-Data Systems Engineering Using Scala (Fall 2026, Prof. Robin Hillyard). Team: Zenish Borad and Nithin Naidu.
 
-**Status:** milestones M1–M5 are done and released (`v0.1-ingest` to `v0.5-live-monitor`), plus the "if we finish on time" extras: analyst hours, SAR-style summaries, a rule-engine actor, live features identical to Spark, checking your own file, and analyst triage. Remaining: M6, the write-up and demo.
+**Status:** milestones M1–M5 are done and released (`v0.1-ingest` to `v0.5-live-monitor`), plus the "if we finish on time" extras: analyst hours, SAR-style summaries, a rule-engine actor, live features identical to Spark, checking your own file, analyst triage, and an analyst console in four views (live monitor, alerts, cases, results). Remaining: M6, the write-up and demo.
 
-![The live dashboard, replaying HI-Small's test days](docs/dashboard-live.png)
+![The live monitor view, replaying HI-Small's test days](docs/dashboard-live.png)
 
 **Contents:** [Results](#headline-results-hi-small-test-days-sep-710-never-seen-in-training) · [Dashboard](#the-live-dashboard) · [Acceptance criteria](#acceptance-criteria-from-the-proposal) · [Data](#data) · [How it works](#how-it-works) · [Run it](#run-it) · [Project layout](#project-layout)
 
@@ -159,11 +159,11 @@ monitor/runMain aml.monitor.LiveDashboard
 |---|---|---|---|
 | [`common`](common/README.md) | Rules DSL, reasons, cases, the plain-Scala model and feature engine, IBM CSV reader | Scala parser combinators | 38 |
 | [`batch`](batch/README.md) | Ingest, features, models, checks | Spark 4.0.1 (SQL, MLlib), TableParser | 53 |
-| [`monitor`](monitor/README.md) | Live monitor, actors, dashboard | Akka 2.8.8 typed actors and Streams, Akka HTTP | 21 |
+| [`monitor`](monitor/README.md) | Live monitor, actors, dashboard | Akka 2.8.8 typed actors and Streams, Akka HTTP | 22 |
 
 Also: [`rules/`](rules) holds the hand-written rules and the reasons, read on every run; [`docs/`](docs/README.md) the decisions and the data dictionary.
 
-Spark and Akka live in separate modules because their dependencies clash. [docs/decisions.md](docs/decisions.md) records 57 design decisions with their evidence; [docs/data.md](docs/data.md) describes every column of the cleaned data.
+Spark and Akka live in separate modules because their dependencies clash. [docs/decisions.md](docs/decisions.md) records 58 design decisions with their evidence; [docs/data.md](docs/data.md) describes every column of the cleaned data.
 
 ## How it's built
 
