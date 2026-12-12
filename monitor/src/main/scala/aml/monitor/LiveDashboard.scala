@@ -33,11 +33,11 @@ import scala.util.{Failure, Success, Using}
   * Run it from the sbt shell, after ReplayExportMain:
   *   monitor/runMain aml.monitor.LiveDashboard                             (HI-Small's test days, 20,000 a second)
   *   monitor/runMain aml.monitor.LiveDashboard data/replay/LI-Small 5000   (another replay, another pace)
-  * then open http://127.0.0.1:8080. The replay starts when the page opens; stop it with the page's button.
+  * then open http://127.0.0.1:8090. The replay starts when the page opens; stop it with the page's button.
   */
 object LiveDashboard {
 
-  val Port              = 8080
+  val Port              = 8090
   val DefaultRate       = 20000
   val MinRate           = 100
   val MaxRate           = 100000

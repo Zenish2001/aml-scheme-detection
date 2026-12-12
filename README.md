@@ -32,7 +32,7 @@ batch/runMain aml.batch.ReplayExportMain
 monitor/runMain aml.monitor.LiveDashboard
 ```
 
-Then open http://127.0.0.1:8080.
+Then open http://127.0.0.1:8090.
 
 ## Headline results (HI-Small test days, Sep 7–10, never seen in training)
 
@@ -52,7 +52,7 @@ Spark's results move a little from one machine to another, even with fixed seeds
 
 ## The live dashboard
 
-`monitor/runMain aml.monitor.LiveDashboard`, then open http://127.0.0.1:8080.
+`monitor/runMain aml.monitor.LiveDashboard`, then open http://127.0.0.1:8090.
 
 An analyst's console, served by Akka HTTP, with alerts pushed as server-sent events. Four views:
 
