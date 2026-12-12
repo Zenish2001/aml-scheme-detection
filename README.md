@@ -10,7 +10,7 @@ Built for CSYE 7200 Big-Data Systems Engineering Using Scala (Fall 2026, Prof. R
 
 **Status:** milestones M1–M5 are done and released (`v0.1-ingest` to `v0.5-live-monitor`), plus the "if we finish on time" extras: analyst hours, SAR-style summaries, a rule-engine actor, live features identical to Spark, checking your own file, analyst triage, and an analyst console in four views (live monitor, alerts, cases, results). Remaining: M6, the write-up and demo.
 
-![The live monitor view, replaying HI-Small's test days](docs/dashboard-live.png)
+![The live monitor view after replaying all of HI-Small's test days: 1.8 million payments, 284 alerts, 82.7% labelled laundering](docs/console-live.png)
 
 **Contents:** [Results](#headline-results-hi-small-test-days-sep-710-never-seen-in-training) · [Dashboard](#the-live-dashboard) · [Acceptance criteria](#acceptance-criteria-from-the-proposal) · [Data](#data) · [How it works](#how-it-works) · [Run it](#run-it) · [Project layout](#project-layout)
 
@@ -62,7 +62,13 @@ An analyst's console, served by Akka HTTP, with alerts pushed as server-sent eve
 - **Results:** the measured results (precision at daily alert budgets, PR-AUC, model against rules at equal volume, per-scheme results and confusions, live latency, LI-Small, Elliptic), each chart labelled with its dataset and time split, targets shown apart from measurements, and metrics that were never recorded marked so.
 - **Review:** escalate, dismiss or mark reviewed (`e`, `d`, `r`), with a note; `j`/`k` move through the queue; `1`–`4` switch views; export the decisions as CSV. Account lookup (`/`) shows every alert that touched an account.
 - **Your file:** drop any CSV in IBM's format; all 34 features are computed live, with no Spark.
-- The data is labelled as simulated on every view. Dark (default) and light themes, both low-glare; works on a phone.
+- The data is labelled as simulated on every view. Light (default) and dark themes, with large, high-contrast type; works on a phone.
+
+| Alerts | Cases | Results |
+|---|---|---|
+| [![The alert queue with its filters](docs/console-alerts.png)](docs/console-alerts.png) | [![The case list, largest first](docs/console-cases.png)](docs/console-cases.png) | [![Measured results against the proposal's targets](docs/console-results.png)](docs/console-results.png) |
+
+Screenshots from a full replay of HI-Small's test days (Sep 7–10), at 100,000 payments a second. Click one to see it full size.
 
 The API, the actors and the keyboard shortcuts are in [monitor/README.md](monitor/README.md).
 
