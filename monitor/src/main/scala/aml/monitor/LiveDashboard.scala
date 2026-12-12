@@ -1,6 +1,6 @@
 package aml.monitor
 
-import aml.common.{FeatureEngine, IbmCsv, RawPayment, Rule, RuleParser, ScoringModel}
+import aml.common.{FeatureEngine, IbmCsv, RawPayment, Rule, RuleParser, Rules, ScoringModel}
 import akka.{Done, NotUsed}
 import akka.actor.typed.ActorSystem
 import akka.actor.typed.scaladsl.AskPattern._
@@ -144,7 +144,7 @@ object LiveDashboard {
               alerts.incrementAndGet(); sinceAlerts.incrementAndGet()
               if (d.payment.isLaundering) { caught.incrementAndGet(); sinceCaught.incrementAndGet() }
               system ! CaseKeeper.Alerted(d)
-              alertQueue.offer(Dashboard.alertJson(d))
+              alertQueue.offer(Dashboard.alertJson(d, rules.collect { case r if Rules.matches(r.condition, d.payment.features) => r.name }))
             }
           }
         })(Keep.both)
@@ -204,7 +204,9 @@ object LiveDashboard {
         }
         complete(events.merge(totals).keepAlive(10.seconds, () => ServerSentEvent.heartbeat))
       }),
-      path("cases")(get(onSuccess(summary())(s => complete(json(Dashboard.casesJson(s)))))),
+      path("cases")(get(parameters("limit".as[Int].optional) { limit =>
+        onSuccess(summary())(s => complete(json(Dashboard.casesJson(s, math.max(1, math.min(200, limit.getOrElse(25)))))))
+      })),
       path("rules")(get(onSuccess(ruleEngine.ask[RuleEngine.Stats](ref => RuleEngine.Report(ref)))(r => complete(json(Dashboard.rulesJson(r)))))),
       path("case")(get(parameters("key".as[Long]) { key =>
         onSuccess(summary()) { s =>

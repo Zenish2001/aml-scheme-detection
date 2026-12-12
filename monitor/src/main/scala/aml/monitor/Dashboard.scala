@@ -58,15 +58,18 @@ object Dashboard {
       s""""sinceAlerts":${s.sinceAlerts},"sinceCaught":${s.sinceCaught},"sinceMinutes":${s.sinceMinutes},"labelled":${s.labelled}}"""
   }
 
-  /** An alert, with its reasons and the facts behind them. */
-  def alertJson(d: Decision): String = {
+  /** An alert, with its reasons, the facts behind them, and the hand-written rules (rules/aml.rules) it also matches:
+    * a second, separate source of evidence beside the model's reasons.
+    */
+  def alertJson(d: Decision, rules: Seq[String] = Nil): String = {
     val p       = d.payment
     val reasons = d.reasons.map { case (text, lift) => s"""{"text":${quote(text)},"lift":$lift}""" }.mkString("[", ",", "]")
     val facts   = Facts.flatMap(f => p.features.get(f).map(v => s"${quote(f)}:${number(v)}")).mkString("{", ",", "}")
     val scheme  = p.scheme.map(quote).getOrElse("null")
     s"""{"txnId":${p.txnId},"time":${quote(p.time)},"sender":${quote(p.sender)},"receiver":${quote(p.receiver)},""" +
       s""""amountUsd":${number(p.features.getOrElse("amountPaidUsd", null))},"format":${quote(p.format)},"score":${d.score},""" +
-      s""""reasons":$reasons,"facts":$facts,"isLaundering":${p.isLaundering},"scheme":$scheme}"""
+      s""""reasons":$reasons,"facts":$facts,"isLaundering":${p.isLaundering},"scheme":$scheme,""" +
+      s""""rules":${rules.map(quote).mkString("[", ",", "]")}}"""
   }
 
   /** The largest cases first. A case's key is its first alert's transaction, which stays the same as it grows. */

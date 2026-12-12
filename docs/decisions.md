@@ -315,3 +315,9 @@ Each decision, why it was made, and the evidence behind it. Newest last.
 **Evidence (test days):** the chosen version, every normal transaction, reaches 69.0% against the rule's 46.7%: 1.48×, the same as Stage 1. 2× needs 93.4%.
 **Why:** of the 617 laundering payments still missed at that volume, 72.6% are $5,000 or less, 45.2% go to a payee paid in the 7 days before, and 488 (79%) belong to no listed scheme (UNASSIGNED). They look like ordinary payments on every feature we have; more training data, weighting or bigger trees don't separate them.
 **So:** the Model against rules row stays partly met, 3 of the 4 rules where 2× is possible. Stage 1 is kept as it is: the version trained on every normal transaction is 5 times bigger to train and no better on the test days.
+
+## 58. The dashboard as four views, with evidence kept apart
+
+**Decision:** the dashboard is split into four views: Live monitor, Alerts, Cases and Results. An alert opens with its evidence in separate parts: the transaction, the model's reason codes, the hand-written rules it matches (now sent with each alert), and the accounts' activity before it, each feature labelled with its time window. The simulation's label is kept apart, as an answer key the model never sees. A case is traced through a network that can be clicked, a timeline and a table showing where each payment's money went next; with 3 payments or fewer it says the shape can't identify a scheme (decision 30). The Results view shows only numbers recorded here, each chart labelled with its dataset and split, IBM and Elliptic apart, and leaves unrecorded metrics (the full precision-recall curve, most per-scheme F1 values, the full confusion matrix) marked as not recorded.
+**Why:** an analyst prioritizes alerts and has to explain each decision. Separating the model's reasons from independent rules, and both from the label, shows what each source says without implying that a high score proves laundering.
+
