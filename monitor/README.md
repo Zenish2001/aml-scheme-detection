@@ -75,7 +75,7 @@ The page itself is one file, [`src/main/resources/dashboard/index.html`](src/mai
 | `e` / `d` / `r` | Escalate, dismiss or mark reviewed |
 | `Esc` | Back to the overview |
 
-Triage decisions are kept in the browser (local storage), per data source, and can be exported as CSV.
+Triage decisions are kept in the browser (local storage), per data source, and can be exported as CSV. A case's alerts can be escalated together, and its SAR summary downloaded as a text draft with the analyst's notes.
 
 ## Tests
 

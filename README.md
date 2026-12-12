@@ -57,19 +57,22 @@ Spark's results move a little from one machine to another, even with fixed seeds
 An analyst's console, served by Akka HTTP, with alerts pushed as server-sent events:
 
 - **Replay controls:** pause (space), speed, and an alert threshold you can drag while it runs, showing what the new threshold gives (alerts a day, % real).
-- **Live figures** with sparklines: payments checked, alerts, precision, recall, decision time; and the last 24 hours of payments, with every alert marked.
+- **Live figures** with sparklines: payments checked, alerts, precision, recall, decision time.
+- **The proposal's targets, checked live:** decision time, alert precision, precision against every rule and analyst minutes per laundering payment found, each stamped met or not; with the batch results beside them.
+- **Under the hood:** the replay, features, trees, reasons and both actors as a live chain, each with its count.
+- **The stream:** a seismograph of the payments in the last minute, each alert a needle; and the replay's last 24 hours.
 - **Alert queue:** filter by label (laundering, false alarm) or triage status; `j`/`k` move through it.
 - **Investigation pane:** the score against the threshold, sender and receiver, reasons with their lift, the facts the model saw, and the case.
 - **Triage:** escalate, dismiss or mark reviewed (`e`, `d`, `r`), with a note; export the decisions as CSV.
 - **Account lookup** (`/`): every alert that touched an account, drawn as a network.
-- **Cases:** named by their shape, with a SAR-style summary ready to copy and a drawing of where the money went.
+- **Cases:** named by their shape, with a SAR-style summary ready to copy or download as a draft, a drawing of where the money went, and one click to escalate every alert in the case.
 - **Model vs. rules:** a rule-engine actor checks every payment against `rules/aml.rules`, beside the model.
 - **Your file:** drop any CSV in IBM's format; all 34 features are computed live, with no Spark.
-- Light and dark themes; works on a phone.
+- A dark theme (the default) and a light one, both low-glare; works on a phone.
 
 The API, the actors and the keyboard shortcuts are in [monitor/README.md](monitor/README.md).
 
-**A three-minute demo:** let the replay run and watch the figures fill in; drag the threshold and see precision and alerts a day change; open an alert and read its reasons; escalate it; open its case and copy the SAR-style summary; press `/` and look up one of its accounts; show model against rules; finally upload a CSV of your own and watch it scored with features computed live.
+**A three-minute demo:** let the replay run and watch the figures fill in; drag the threshold and see precision and alerts a day change; open an alert and read its reasons; escalate it; open its case, escalate it and download the SAR draft; press `/` and look up one of its accounts; show model against rules; finally upload a CSV of your own and watch it scored with features computed live.
 
 ## Acceptance criteria from the proposal
 
