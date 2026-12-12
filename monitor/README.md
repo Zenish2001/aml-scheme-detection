@@ -13,7 +13,7 @@ monitor/runMain aml.monitor.LiveDashboard                             # HI-Small
 monitor/runMain aml.monitor.LiveDashboard data/replay/LI-Small 5000   # another replay, another pace
 ```
 
-Then open http://127.0.0.1:8080. The replay starts when the page opens.
+Then open http://127.0.0.1:8090. The replay starts when the page opens.
 
 Without the dashboard, as fast as possible, to measure speed:
 
