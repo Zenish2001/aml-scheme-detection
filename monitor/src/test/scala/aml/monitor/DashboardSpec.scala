@@ -28,7 +28,13 @@ class DashboardSpec extends AnyFlatSpec with Matchers {
     val a = alert(1, "A", "B", real = true, Map("amountPaidUsd" -> 7500.0, "pairPayments7d" -> 0.0, "format" -> "ACH"))
     Dashboard.alertJson(a.copy(reasons = Seq("New payee" -> 1.7))) shouldBe
       """{"txnId":1,"time":"2022-09-07 00:01","sender":"A","receiver":"B","amountUsd":7500.0,"format":"ACH","score":0.99,""" +
-        """"reasons":[{"text":"New payee","lift":1.7}],"facts":{"pairPayments7d":0.0},"isLaundering":true,"scheme":null}"""
+        """"reasons":[{"text":"New payee","lift":1.7}],"facts":{"pairPayments7d":0.0},"isLaundering":true,"scheme":null,"rules":[]}"""
+  }
+
+  it should "list the hand-written rules the payment also matches, as separate evidence" in {
+    val a = alert(1, "A", "B", real = false)
+    Dashboard.alertJson(a, Seq("New payee, over $5,000", "Just under $10,000, to a new payee")) should endWith(
+      """"scheme":null,"rules":["New payee, over $5,000","Just under $10,000, to a new payee"]}""")
   }
 
   "Dashboard.casesJson and caseJson" should "list cases with a key that stays the same, and give one case in full" in {

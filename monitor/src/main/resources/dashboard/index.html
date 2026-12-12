@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AML monitor · live</title>
+<title>AML Scheme Detection · analyst console</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%2312151a'/%3E%3Cpath d='M4 19h6l2.5-8 3.5 14 3-10 2 4h7' fill='none' stroke='%23ECE7DA' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='25' r='2.6' fill='%23FF5A3C'/%3E%3C/svg%3E">
 <script>
   // Choose the theme before the page paints, so it never flashes
@@ -458,9 +458,162 @@
   .case-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; background: var(--tip-bg); color: var(--tip-ink); padding: 9px 16px; border-radius: 2px; font-family: var(--mono); font-size: 12px; letter-spacing: .04em; box-shadow: var(--shadow-lg); transition: opacity .18s, transform .18s; z-index: 60; pointer-events: none; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Navigation: four views, one page ---------- */
+  .skip { position: absolute; left: 8px; top: -40px; z-index: 99; background: var(--accent); color: var(--on-accent); padding: 6px 10px; border-radius: 2px; text-decoration: none; }
+  .skip:focus { top: 8px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tabs { display: flex; gap: 2px; padding: 0 24px; max-width: 1720px; margin: 0 auto; overflow-x: auto; scrollbar-width: none; }
+  .tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px 10px; color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 550; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .tabs a:hover { color: var(--ink); }
+  .tabs a[aria-current=page] { color: var(--ink); border-bottom-color: var(--accent); }
+  .tabs a .n { font-family: var(--mono); font-size: 10.5px; color: var(--muted); font-weight: 500; border: 1px solid var(--rule-strong); padding: 0 5px; border-radius: 2px; }
+  .tabs a kbd { opacity: .7; }
+  @media (max-width: 760px) { .tabs { padding: 0 8px; } .tabs a kbd { display: none; } }
+  .databadge { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-ink);
+    border: 1px dashed var(--accent); padding: 3px 8px; border-radius: 2px; white-space: nowrap; }
+  .databadge.file { color: var(--ink-2); border-color: var(--rule-strong); }
+  @media (max-width: 1100px) { .databadge { display: none; } }
+  .view { display: flex; flex-direction: column; gap: 18px; }
+  .pagehead { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; }
+  .pagehead h1 { font-family: var(--serif); font-size: 28px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; }
+  .pagehead p { color: var(--muted); font-size: 13px; max-width: 78ch; margin-top: 4px; }
+  .caveat { display: inline-flex; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-2); border-left: 2px solid var(--accent); padding: 2px 0 2px 10px; max-width: 60ch; }
+
+  /* ---------- Stream status banner: loading, paused, finished, lost ---------- */
+  .banner { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--rule-strong); background: var(--panel-2); font-size: 13px; }
+  .banner::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .banner.paused::before { background: var(--accent); }
+  .banner.error { border-color: var(--real); }
+  .banner.error::before { background: var(--real); }
+  .banner.done::before { background: var(--reviewed); }
+  .banner.loading::before { animation: ping 1.4s ease-out infinite; background: var(--accent); }
+  .banner .grow { flex: 1; }
+  .banner button { padding: 3px 10px; }
+
+  /* ---------- Live feed ---------- */
+  .liverow { display: grid; grid-template-columns: minmax(0, 7fr) minmax(300px, 4fr); gap: 18px; align-items: start; }
+  @media (max-width: 1180px) { .liverow { grid-template-columns: 1fr; } }
+  table.feed { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.feed th { font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  table.feed td { padding: 9px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  table.feed tbody tr { cursor: pointer; }
+  table.feed tbody tr:hover, table.feed tbody tr:focus-visible { background: var(--hover); outline: none; }
+  table.feed tbody tr.fresh { animation: fresh 1.6s ease-out; }
+  table.feed .num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+  table.feed .amt { font-family: var(--serif); font-size: 15px; text-align: right; white-space: nowrap; }
+  table.feed .acc { font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); white-space: nowrap; }
+  table.feed .rs { display: flex; flex-wrap: nowrap; gap: 3px; max-width: 280px; }
+  table.feed .rs .chip:first-child { min-width: 0; flex: 0 1 auto; }
+  table.feed td.rail { white-space: nowrap; }
+  table.feed td:first-child { border-left: 3px solid var(--real); }
+  table.feed tr.alarm td:first-child { border-left: 3px solid var(--alarm-soft); box-shadow: inset 1px 0 var(--alarm); }
+  table.feed tr.unlabelled td:first-child { border-left-color: var(--accent); }
+  @media (max-width: 760px) { table.feed .hide-s { display: none; } }
+
+  /* ---------- Alerts and cases workspaces ---------- */
+  .work2 { display: grid; grid-template-columns: minmax(340px, 5fr) minmax(0, 7fr); gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .work2 { grid-template-columns: 1fr; } }
+  .filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 10px; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+  .filters label { display: flex; flex-direction: column; gap: 3px; font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .filters select, .filters input { font: inherit; font-size: 12.5px; letter-spacing: 0; text-transform: none; color: var(--ink); background: var(--panel-2); border: 1px solid var(--rule-strong); border-radius: 2px; padding: 5px 6px; min-width: 0; }
+  .filters select:focus-visible, .filters input:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 1px; }
+  .filters .wide { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .queue2 { display: flex; flex-direction: column; max-height: calc(100vh - 150px); position: sticky; top: 118px; }
+  .detail2 { min-height: 460px; position: sticky; top: 118px; max-height: calc(100vh - 150px); display: flex; flex-direction: column; }
+  .detail2 .scroll { overflow-y: auto; padding: 18px 22px 24px; display: flex; flex-direction: column; gap: 20px; scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
+  .detail2 .head { display: flex; align-items: flex-start; gap: 12px; justify-content: space-between; padding: 16px 22px 14px; border-bottom: 1px solid var(--rule); }
+  .detail2 .head h2 { font-family: var(--serif); font-size: 24px; font-weight: 500; letter-spacing: -0.015em; line-height: 1.15; }
+  .detail2 .head .crumbs { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .detail2 .close { display: none; }
+  @media (max-width: 900px) {
+    .queue2 { position: static; max-height: 70vh; }
+    .detail2 { position: fixed; inset: 0; max-height: none; z-index: 45; box-shadow: var(--shadow-lg); transform: translateY(105%); transition: transform .22s ease; }
+    .detail2.open { transform: none; }
+    .detail2 .close { display: inline-flex; }
+  }
+
+  /* ---------- Evidence: each source in its own frame ---------- */
+  .evidence { border: 1px solid var(--rule); }
+  .evidence > header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--rule); background: var(--panel-2); flex-wrap: wrap; }
+  .evidence > header h3 { font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
+  .evidence > header h3 .src { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 500; }
+  .evidence > header .note { font-size: 11.5px; color: var(--muted); }
+  .evidence > .body { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .window { font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  table.facts td.w { text-align: left; font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; padding-left: 10px; }
+  .rule-hit { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px dotted var(--rule-strong); font-size: 13px; }
+  .rule-hit:last-child { border-bottom: 0; }
+  .rule-hit::before { content: "§"; font-family: var(--serif); color: var(--accent); }
+  .signal { font-size: 12.5px; color: var(--ink-2); padding: 9px 12px; border: 1px dashed var(--rule-strong); }
+  .signal b { color: var(--ink); }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; font-size: 13px; }
+  .kv dt { color: var(--muted); font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; padding-top: 2px; }
+  .kv dd { margin: 0; overflow-wrap: anywhere; }
+  .unknown { color: var(--muted); font-style: italic; }
+
+  /* ---------- Case: network, timeline, money trace ---------- */
+  .network .edge { cursor: pointer; }
+  .network .dim { opacity: .14; }
+  .network .hl line { stroke-width: 3.4; }
+  .netbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .timeline { border: 1px solid var(--rule); background: var(--panel-2); }
+  .timeline svg { display: block; width: 100%; height: auto; }
+  .timeline .dot { cursor: pointer; }
+  .uncertain { border: 1px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; font-size: 12.5px; color: var(--ink-2); }
+  .uncertain b { color: var(--ink); }
+  .draft { position: relative; }
+  .draft::after { content: "DRAFT · FOR ANALYST REVIEW"; position: absolute; right: 14px; top: 12px; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .14em;
+    color: var(--accent); border: 1.5px solid var(--accent); padding: 1px 6px; transform: rotate(-3deg); opacity: .85; }
+  .draft .section-title { padding-right: 190px; }
+  .case-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .case-meta .stat .v { font-size: 20px; }
+  @media (max-width: 1280px) { .case-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); } .case-meta .stat:nth-child(3) { border-left: 0; } .case-meta .stat:nth-child(n+3) { border-top: 1px solid var(--rule); } }
+  tr.sel td { background: var(--accent-soft); }
+
+  /* ---------- Results ---------- */
+  .results { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
+  .results > .card { grid-column: span 6; display: flex; flex-direction: column; }
+  .results > .card.full { grid-column: 1 / -1; }
+  .results > .card.third { grid-column: span 4; }
+  @media (max-width: 1180px) { .results > .card, .results > .card.third { grid-column: 1 / -1; } }
+  .dsband { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px 18px; flex-wrap: wrap; border-bottom: 1px solid var(--rule-strong); padding: 10px 0 8px; margin-top: 8px; }
+  .dsband h2 { font-family: var(--serif); font-size: 22px; font-weight: 500; letter-spacing: -0.015em; }
+  .dsband p { color: var(--muted); font-size: 12.5px; max-width: 90ch; }
+  .chipline { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ds { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; padding: 1px 7px; border: 1px solid var(--rule-strong); color: var(--ink-2); border-radius: 1px; white-space: nowrap; }
+  .ds.measured { border-color: var(--reviewed); color: var(--reviewed); }
+  .ds.target { border-style: dashed; border-color: var(--accent); color: var(--accent-ink); }
+  .ds.missing { border-style: dashed; color: var(--muted); }
+  .rchart { padding: 12px 16px 6px; }
+  .rchart svg { display: block; width: 100%; max-width: 760px; height: auto; overflow: visible; }
+  .rchart .hit { fill: transparent; cursor: default; }
+  .rchart .hit:hover + .mark, .rchart .mark:hover { opacity: .8; }
+  .src-note { margin-top: auto; padding: 9px 16px 11px; font-size: 11.5px; color: var(--muted); border-top: 1px dashed var(--rule); }
+  .src-note b { color: var(--ink-2); font-weight: 550; }
+  .bignums { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .bignums .stat { border-bottom: 1px solid var(--rule); }
+  .bignums .stat .v small { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .04em; margin-left: 4px; }
+  .bignums .stat .t { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  details.tableview { padding: 0 16px 10px; font-size: 12px; }
+  details.tableview summary { cursor: pointer; color: var(--muted); font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; padding: 4px 0; }
+  details.tableview table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  details.tableview td, details.tableview th { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--rule); font-weight: 400; }
+  details.tableview th { color: var(--muted); font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+  table.targets { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.targets th { font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+  table.targets td { padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  table.targets td.t { color: var(--accent-ink); }
+  table.targets td.m { font-weight: 550; }
+  .ctip { position: fixed; z-index: 70; pointer-events: none; background: var(--tip-bg); color: var(--tip-ink); font-size: 12px; padding: 7px 10px; border-radius: 2px; box-shadow: var(--shadow-lg); max-width: 280px; opacity: 0; transition: opacity .1s; }
+  .ctip.show { opacity: 1; }
+
+  /* Grid columns may shrink below their tables' width: the tables scroll inside their frames instead */
+  .liverow > *, .work2 > *, .results > *, .proofrow > * { min-width: 0; }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
 <header class="appbar">
   <div class="in">
@@ -471,9 +624,10 @@
         <div class="sub" id="sourceLabel">Live transaction monitor</div>
       </div>
     </div>
+    <span class="databadge" id="dataBadge" title="IBM's simulated bank payments, replayed. No real customer data.">Simulated data</span>
     <label class="search" for="q">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4" stroke-linecap="round"/></svg>
-      <input id="q" type="search" placeholder="Look up an account, or filter alerts…" autocomplete="off" aria-label="Look up an account">
+      <input id="q" type="search" placeholder="Look up an account, or filter alerts…" autocomplete="off" aria-label="Look up an account, or filter alerts by account">
       <kbd>/</kbd>
     </label>
     <span class="status" id="status" role="status"><span class="dot"></span><span id="statusText">Connecting…</span></span>
@@ -484,147 +638,230 @@
       <button id="openGuide" class="icon ghost" type="button" title="How to read this page" aria-label="How to read this page">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M7.8 7.6a2.3 2.3 0 0 1 4.4.9c0 1.6-2.2 1.9-2.2 3.3"/><circle cx="10" cy="14.4" r=".6" fill="currentColor"/></svg>
       </button>
-      <button id="theme" class="icon ghost" type="button" title="Night ledger or paper" aria-label="Switch between light and dark">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M16 12.5A6.5 6.5 0 0 1 7.5 4a6.5 6.5 0 1 0 8.5 8.5z"/></svg>
-      </button>
+      <button id="theme" class="icon ghost" type="button" title="Night ledger or paper" aria-label="Switch between light and dark"></button>
       <button id="stop" class="icon ghost" type="button" title="Stop the monitor" aria-label="Stop the monitor">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M10 3v7"/><path d="M5.6 5.8a6.2 6.2 0 1 0 8.8 0"/></svg>
       </button>
     </div>
   </div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#live" data-view="live">Live monitor <kbd>1</kbd></a>
+    <a href="#alerts" data-view="alerts">Alerts <span class="n" id="navAlerts">0</span> <kbd>2</kbd></a>
+    <a href="#cases" data-view="cases">Cases <span class="n" id="navCases">0</span> <kbd>3</kbd></a>
+    <a href="#results" data-view="results">Results <kbd>4</kbd></a>
+  </nav>
 </header>
 
-<div class="shell">
+<main class="shell" id="main">
 
-  <section class="card band" aria-label="The replay">
-    <div>
-      <div class="clock-label"><span class="no">00</span>Replay clock</div>
-      <div class="clock" id="clock">Waiting for the first payment</div>
-      <p class="clock-note" id="clockNote">Time inside IBM’s simulated bank payments.</p>
-    </div>
-    <button id="pause" class="play" type="button" aria-label="Pause" title="Pause or resume (space)"></button>
-    <div class="control">
-      <label for="speed"><span>Speed</span><span><b id="speedLabel">20,000</b><span class="unit">pay/s</span></span></label>
-      <div class="scale"><div class="ticks"></div><input id="speed" type="range" min="1000" max="100000" step="1000" value="20000"></div>
-      <div class="hint"><span id="speedNow">Measuring…</span></div>
-    </div>
-    <div class="control">
-      <label for="threshold"><span class="term" tabindex="0" data-tip="The model scores every payment from 0 to 1. Payments scoring at or above this threshold become alerts. Lower it to catch more laundering, at the cost of more false alarms.">Alert threshold</span><b id="thresholdLabel">–</b></label>
-      <div class="scale"><div class="ticks"></div><input id="threshold" type="range" min="0.5" max="0.999" step="0.001" value="0.943"></div>
-      <div class="hint"><span id="since">Higher means fewer alerts, more of them real.</span><button id="resetThreshold" type="button">Reset</button></div>
-    </div>
-  </section>
+  <!-- ===================== LIVE MONITOR ===================== -->
+  <section class="view" id="view-live" data-view="live" aria-labelledby="hLive">
+    <h1 class="vh" id="hLive">Live monitor</h1>
+    <div class="banner loading" id="liveBanner" role="status"><span class="grow" id="liveBannerText">Connecting to the monitor…</span><button id="bannerAction" type="button" hidden></button></div>
 
-  <section class="card kpis" aria-label="Running totals">
-    <div class="kpi"><div class="label">Payments checked</div><div class="value" id="payments">0</div><div class="foot" id="paymentsFoot">–</div><svg class="spark" id="sparkSpeed" aria-hidden="true"></svg></div>
-    <div class="kpi"><div class="label">Alerts raised</div><div class="value" id="alertCount">0</div><div class="foot" id="alertsPerDay">–</div><svg class="spark" id="sparkAlerts" aria-hidden="true"></svg></div>
-    <div class="kpi"><div class="label"><span class="term" tabindex="0" data-tip="Out of all alerts, the share that really were laundering. Analysts have limited time, so this should be high. Rule-based systems are often below 5%.">Precision</span></div><div class="value real" id="precision">–</div><div class="foot">alerts that were real laundering</div><svg class="spark" id="sparkPrecision" aria-hidden="true"></svg></div>
-    <div class="kpi"><div class="label"><span class="term" tabindex="0" data-tip="Out of all the laundering payments so far, the share that became alerts.">Recall</span></div><div class="value" id="recall">–</div><div class="foot" id="recallFoot">laundering caught</div><svg class="spark" id="sparkRecall" aria-hidden="true"></svg></div>
-    <div class="kpi"><div class="label"><span class="term" tabindex="0" data-tip="How long the monitor takes to score one payment with the 120 trees and explain it. 1 µs is a millionth of a second; the proposal's target was 50 ms.">Decision time</span></div><div class="value" id="micros">–</div><div class="foot">per payment · target 50 ms</div><svg class="spark" id="sparkMicros" aria-hidden="true"></svg></div>
-  </section>
-
-  <div class="proofrow">
-    <section class="card" aria-labelledby="proofTitle">
-      <div class="card-head"><h2 id="proofTitle"><span class="no">A</span>The proposal’s targets, checked live</h2><span class="sub" id="proofSub">on the payments so far</span></div>
-      <ul class="score" id="score"></ul>
-      <div class="batchfacts">
-        <span class="eyebrow">Measured in batch, on the test days, by the Spark programs</span>
-        <span><b>0.269</b>PR-AUC (random: 0.001)</span>
-        <span><b>84.5%</b>precision, top 100 alerts a day</span>
-        <span><b>0.825</b>illicit F1 on real Bitcoin (paper: 0.788)</span>
-        <span><b>112</b>tests passing in CI</span>
+    <section class="card band" aria-label="Replay controls">
+      <div>
+        <div class="clock-label"><span class="no">00</span>Replay clock</div>
+        <div class="clock" id="clock">Waiting for the first payment</div>
+        <p class="clock-note" id="clockNote">Time inside IBM’s simulated bank payments.</p>
+      </div>
+      <button id="pause" class="play" type="button" aria-label="Pause" title="Pause or resume (space)"></button>
+      <div class="control">
+        <label for="speed"><span>Speed</span><span><b id="speedLabel">20,000</b><span class="unit">pay/s</span></span></label>
+        <div class="scale"><div class="ticks"></div><input id="speed" type="range" min="1000" max="100000" step="1000" value="20000" aria-describedby="speedNow"></div>
+        <div class="hint"><span id="speedNow">Measuring…</span></div>
+      </div>
+      <div class="control">
+        <label for="threshold"><span class="term" tabindex="0" data-tip="The model scores every payment from 0 to 1. Payments scoring at or above this threshold become alerts for a person to review. Lower it to catch more laundering, at the cost of more false alarms.">Alert threshold</span><b id="thresholdLabel">–</b></label>
+        <div class="scale"><div class="ticks"></div><input id="threshold" type="range" min="0.5" max="0.999" step="0.001" value="0.943" aria-describedby="since"></div>
+        <div class="hint"><span id="since">Higher means fewer alerts, more of them real.</span><button id="resetThreshold" type="button">Reset</button></div>
       </div>
     </section>
-    <section class="card" aria-labelledby="pipeTitle">
-      <div class="card-head"><h2 id="pipeTitle"><span class="no">B</span>Under the hood</h2><span class="sub" id="pipeSub">Akka Streams · typed actors</span></div>
-      <ol class="pipe" id="pipe"></ol>
+
+    <section class="card kpis" aria-label="Running totals">
+      <div class="kpi"><div class="label">Payments checked</div><div class="value" id="payments">0</div><div class="foot" id="paymentsFoot">–</div><svg class="spark" id="sparkSpeed" aria-hidden="true"></svg></div>
+      <div class="kpi"><div class="label">Alerts raised</div><div class="value" id="alertCount">0</div><div class="foot" id="alertsPerDay">–</div><svg class="spark" id="sparkAlerts" aria-hidden="true"></svg></div>
+      <div class="kpi"><div class="label"><span class="term" tabindex="0" data-tip="Out of all alerts, the share that IBM's simulation labels as laundering. Known only because this replays labelled, simulated data.">Precision</span></div><div class="value real" id="precision">–</div><div class="foot">alerts labelled laundering</div><svg class="spark" id="sparkPrecision" aria-hidden="true"></svg></div>
+      <div class="kpi"><div class="label"><span class="term" tabindex="0" data-tip="Out of all the laundering payments so far (by the simulation's labels), the share that became alerts.">Recall</span></div><div class="value" id="recall">–</div><div class="foot" id="recallFoot">laundering caught</div><svg class="spark" id="sparkRecall" aria-hidden="true"></svg></div>
+      <div class="kpi"><div class="label"><span class="term" tabindex="0" data-tip="How long the monitor takes to score one payment with the 120 trees and explain it. 1 µs is a millionth of a second; the proposal's target was 50 ms.">Decision time</span></div><div class="value" id="micros">–</div><div class="foot">per payment · target 50 ms</div><svg class="spark" id="sparkMicros" aria-hidden="true"></svg></div>
     </section>
-  </div>
 
-  <section class="card activity" aria-label="The stream of payments">
-    <div class="card-head">
-      <h2><span class="no">01</span>The stream</h2>
-      <div class="legend">
-        <span><span class="swatch line"></span>Payments, live</span>
-        <span><span class="swatch real"></span>Alert, real laundering</span>
-        <span><span class="swatch ring"></span>False alarm</span>
-      </div>
-    </div>
-    <div class="instrument">
-      <canvas id="tape" aria-label="A seismograph of the payments checked in the last minute, with each alert as a needle"></canvas>
-      <div class="split"><span class="eyebrow">The replay’s last 24 hours</span><span class="legend"><span><span class="swatch"></span>Payments each hour</span></span></div>
-      <div style="padding:4px 16px 10px"><canvas id="strip" aria-label="Payments checked each hour over the last 24 hours of the replay, with alerts marked above"></canvas></div>
-    </div>
-  </section>
-
-  <div class="work">
-
-    <section class="card queue" aria-labelledby="queueTitle">
+    <section class="card activity" aria-label="The stream of payments">
       <div class="card-head">
-        <h2 id="queueTitle"><span class="no">02</span>Alert queue</h2>
-        <span class="sub" id="queueCount">Newest first</span>
-      </div>
-      <div class="tools">
-        <div class="seg" role="group" aria-label="Show by label" id="truthSeg">
-          <button type="button" data-truth="all" aria-pressed="true">All</button>
-          <button type="button" data-truth="real" aria-pressed="false">Laundering</button>
-          <button type="button" data-truth="alarm" aria-pressed="false">False alarms</button>
-        </div>
-        <div class="seg" role="group" aria-label="Show by triage" id="statusSeg">
-          <button type="button" data-status="all" aria-pressed="true">Any status</button>
-          <button type="button" data-status="open" aria-pressed="false">Open <span class="n" id="nOpen">0</span></button>
-          <button type="button" data-status="escalated" aria-pressed="false">Escalated <span class="n" id="nEscalated">0</span></button>
-          <button type="button" data-status="dismissed" aria-pressed="false">Dismissed <span class="n" id="nDismissed">0</span></button>
+        <h2><span class="no">01</span>The stream</h2>
+        <div class="legend">
+          <span><span class="swatch line"></span>Payments, live</span>
+          <span><span class="swatch real"></span>Alert, labelled laundering</span>
+          <span><span class="swatch ring"></span>Alert, labelled normal</span>
         </div>
       </div>
-      <div class="empty" id="noAlerts">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2 13h4l2-6 3 11 3-8 2 3h6"/></svg>
-        <span id="noAlertsText">No alerts yet. A payment appears here the moment its score reaches the threshold.</span>
-      </div>
-      <ul class="list" id="alerts" hidden></ul>
-      <div class="foot">
-        <span><kbd>j</kbd> <kbd>k</kbd> move · <kbd>e</kbd> escalate · <kbd>d</kbd> dismiss · <kbd>r</kbd> reviewed</span>
-        <button id="exportTriage" class="ghost" type="button" title="Download your triage decisions as CSV">Export CSV</button>
+      <div class="instrument">
+        <canvas id="tape" role="img" aria-label="A seismograph of the payments checked in the last minute, with each alert as a needle"></canvas>
+        <div class="split"><span class="eyebrow">The replay’s last 24 hours</span><span class="legend"><span><span class="swatch"></span>Payments each hour</span></span></div>
+        <div style="padding:4px 16px 10px"><canvas id="strip" role="img" aria-label="Payments checked each hour over the last 24 hours of the replay, with alerts marked above"></canvas></div>
       </div>
     </section>
 
-    <section class="card detail" id="detail" aria-live="polite" aria-labelledby="detailTitle">
-      <div class="head">
-        <div style="min-width:0">
-          <div class="crumbs" id="detailCrumbs">Investigation</div>
-          <h2 id="detailTitle">Pick an alert to investigate</h2>
+    <div class="liverow">
+      <section class="card" aria-labelledby="feedTitle">
+        <div class="card-head"><h2 id="feedTitle"><span class="no">02</span>Alerts as they arrive</h2><span class="sub"><a href="#alerts" id="feedAll" style="color:inherit">All alerts →</a></span></div>
+        <div class="empty" id="feedEmpty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2 13h4l2-6 3 11 3-8 2 3h6"/></svg>
+          <span id="feedEmptyText">No alerts yet. A payment appears here the moment its score reaches the threshold.</span>
         </div>
-        <div style="display:flex;gap:6px">
-          <button id="detailBack" class="ghost" type="button" hidden>← Back</button>
-          <button id="closeDetail" class="close ghost icon" type="button" aria-label="Close">✕</button>
+        <div class="tablewrap" style="border:0" id="feedWrap" hidden>
+          <table class="feed" aria-describedby="feedTitle">
+            <thead><tr><th scope="col">Time (UTC)</th><th scope="col" class="num">Amount (USD)</th><th scope="col" class="hide-s">Rail</th><th scope="col">From → To</th><th scope="col" class="num">Score</th><th scope="col" class="hide-s">Reason codes</th></tr></thead>
+            <tbody id="feed"></tbody>
+          </table>
         </div>
-      </div>
-      <div class="scroll" id="detailBody"></div>
-    </section>
-
-    <aside class="insights">
+      </section>
       <section class="card" aria-labelledby="rulesTitle">
-        <div class="card-head"><h2 id="rulesTitle"><span class="no">04</span>Model against the rules</h2><span class="sub">live · same payments</span></div>
+        <div class="card-head"><h2 id="rulesTitle"><span class="no">03</span>Model against the rules</h2><span class="sub">live · same payments</span></div>
         <div class="card-body bars" id="bars"><p class="muted small">A rule-engine actor checks every payment against the hand-written rules in <span class="mono">rules/aml.rules</span>, beside the model.</p></div>
       </section>
-      <section class="card" aria-labelledby="casesTitle">
+    </div>
+
+    <div class="proofrow">
+      <section class="card" aria-labelledby="proofTitle">
+        <div class="card-head"><h2 id="proofTitle"><span class="no">A</span>The proposal’s targets, checked live</h2><span class="sub" id="proofSub">on the payments so far</span></div>
+        <ul class="score" id="score"></ul>
+        <div class="batchfacts">
+          <span class="eyebrow">Measured in batch on HI-Small’s test days (Sep 7–10) · details under Results</span>
+          <span><b>0.269</b>PR-AUC (random: 0.001)</span>
+          <span><b>84.5%</b>precision, top 100 alerts a day</span>
+          <span><b>0.825</b>illicit F1 on Elliptic (paper: 0.788)</span>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="pipeTitle">
+        <div class="card-head"><h2 id="pipeTitle"><span class="no">B</span>Under the hood</h2><span class="sub" id="pipeSub">Akka Streams · typed actors</span></div>
+        <ol class="pipe" id="pipe"></ol>
+      </section>
+    </div>
+  </section>
+
+  <!-- ===================== ALERTS ===================== -->
+  <section class="view" id="view-alerts" data-view="alerts" aria-labelledby="hAlerts" hidden>
+    <div class="pagehead">
+      <div>
+        <h1 id="hAlerts">Alerts</h1>
+        <p>Every payment whose score reached the threshold, newest first. Open one to see the payment, the accounts’ recent activity, the model’s reason codes and the hand-written rules it matches, each as separate evidence.</p>
+      </div>
+      <span class="caveat">A score is a signal for a person to review, never proof of laundering.</span>
+    </div>
+    <div class="work2">
+      <section class="card queue2" aria-labelledby="queueTitle">
         <div class="card-head">
-          <h2 id="casesTitle"><span class="no">05</span><span class="term" tabindex="0" data-tip="Alerts that share an account within 3 days are grouped, because laundering moves money through several accounts. Each case is named by the shape of its payments.">Cases</span></h2>
+          <h2 id="queueTitle"><span class="no">01</span>Alert queue</h2>
+          <span class="sub" id="queueCount">Newest first</span>
+        </div>
+        <div class="filters" role="group" aria-label="Sort and filter alerts">
+          <label>Sort by<select id="fSort">
+            <option value="new">Newest first</option><option value="old">Oldest first</option>
+            <option value="score">Score, highest</option><option value="amount">Amount, largest</option><option value="amountAsc">Amount, smallest</option>
+          </select></label>
+          <label>Day (UTC)<select id="fDay"><option value="">Any day</option></select></label>
+          <label>Rail<select id="fRail"><option value="">Any rail</option></select></label>
+          <label>Scheme label<select id="fScheme"><option value="">Any</option></select></label>
+          <label>Reason code<select id="fReason"><option value="">Any</option></select></label>
+          <label>Score at least<input id="fScore" type="number" min="0" max="1" step="0.01" placeholder="0.00" inputmode="decimal"></label>
+          <label>Amount at least (USD)<input id="fAmount" type="number" min="0" step="100" placeholder="0" inputmode="numeric"></label>
+          <div class="wide">
+            <div class="seg" role="group" aria-label="Show by simulation label" id="truthSeg">
+              <button type="button" data-truth="all" aria-pressed="true">All</button>
+              <button type="button" data-truth="real" aria-pressed="false">Labelled laundering</button>
+              <button type="button" data-truth="alarm" aria-pressed="false">Labelled normal</button>
+            </div>
+            <div class="seg" role="group" aria-label="Show by review status" id="statusSeg">
+              <button type="button" data-status="all" aria-pressed="true">Any status</button>
+              <button type="button" data-status="open" aria-pressed="false">Open <span class="n" id="nOpen">0</span></button>
+              <button type="button" data-status="escalated" aria-pressed="false">Escalated <span class="n" id="nEscalated">0</span></button>
+              <button type="button" data-status="dismissed" aria-pressed="false">Dismissed <span class="n" id="nDismissed">0</span></button>
+            </div>
+            <button id="clearFilters" class="ghost" type="button">Clear filters</button>
+          </div>
+        </div>
+        <div class="empty" id="noAlerts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2 13h4l2-6 3 11 3-8 2 3h6"/></svg>
+          <span id="noAlertsText">No alerts yet. A payment appears here the moment its score reaches the threshold.</span>
+        </div>
+        <ul class="list" id="alerts" hidden></ul>
+        <div class="foot">
+          <span><kbd>j</kbd> <kbd>k</kbd> move · <kbd>e</kbd> escalate · <kbd>d</kbd> dismiss · <kbd>r</kbd> reviewed</span>
+          <button id="exportTriage" class="ghost" type="button" title="Download your review decisions as CSV">Export CSV</button>
+        </div>
+      </section>
+
+      <section class="card detail2" id="alertPane" aria-live="polite" aria-labelledby="alertTitle">
+        <div class="head">
+          <div style="min-width:0">
+            <div class="crumbs" id="alertCrumbs">Investigation</div>
+            <h2 id="alertTitle">Pick an alert to investigate</h2>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="ghost back" type="button" hidden>← Back</button>
+            <button class="close ghost icon" type="button" aria-label="Close">✕</button>
+          </div>
+        </div>
+        <div class="scroll" id="alertBody"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ===================== CASES ===================== -->
+  <section class="view" id="view-cases" data-view="cases" aria-labelledby="hCases" hidden>
+    <div class="pagehead">
+      <div>
+        <h1 id="hCases">Cases</h1>
+        <p>Alerts that share an account within 3 days, directly or through a chain, form one case. Each is given a likely shape from who paid whom; with few payments that shape is a guess, and the case says so.</p>
+      </div>
+      <span class="caveat">Summaries are drafts for an analyst to review and edit, not filed reports.</span>
+    </div>
+    <div class="work2">
+      <section class="card queue2" aria-labelledby="casesTitle">
+        <div class="card-head">
+          <h2 id="casesTitle"><span class="no">01</span>Open cases</h2>
           <span class="sub" id="casesTotal">None yet</span>
         </div>
-        <div class="empty" id="noCases">Cases form as alerts arrive. Each one gets a suspicious activity summary and a drawing of its money.</div>
+        <div class="filters" role="group" aria-label="Sort cases">
+          <label>Sort by<select id="cSort"><option value="size">Most alerts</option><option value="new">Newest first</option><option value="old">Oldest first</option></select></label>
+          <label>Likely shape<select id="cShape"><option value="">Any shape</option></select></label>
+        </div>
+        <div class="empty" id="noCases">Cases form as alerts arrive. Each gets a drawing of its money, a timeline and a draft summary.</div>
         <ul class="list cases" id="cases" hidden></ul>
       </section>
-      <section class="card" aria-labelledby="mixTitle">
-        <div class="card-head"><h2 id="mixTitle"><span class="no">06</span>Schemes caught</h2><span class="sub" id="mixSub">from the labels</span></div>
-        <div class="card-body bars" id="mix"><p class="muted small">The scheme of each real laundering alert, from IBM’s labels.</p></div>
+
+      <section class="card detail2" id="casePane" aria-live="polite" aria-labelledby="caseTitle">
+        <div class="head">
+          <div style="min-width:0">
+            <div class="crumbs" id="caseCrumbs">Case</div>
+            <h2 id="caseTitle">Pick a case to investigate</h2>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="ghost back" type="button" hidden>← Back</button>
+            <button class="close ghost icon" type="button" aria-label="Close">✕</button>
+          </div>
+        </div>
+        <div class="scroll" id="caseBody"></div>
       </section>
-    </aside>
-  </div>
-</div>
+    </div>
+  </section>
+
+  <!-- ===================== RESULTS ===================== -->
+  <section class="view" id="view-results" data-view="results" aria-labelledby="hResults" hidden>
+    <div class="pagehead">
+      <div>
+        <h1 id="hResults">Results</h1>
+        <p>What the project measured, as recorded in <span class="mono">docs/decisions.md</span>. Every chart names its dataset and time split. Proposal targets are shown as dashed lines and labels, apart from the measurements; a metric that was never recorded is marked so, not estimated.</p>
+      </div>
+      <div class="chipline"><span class="ds measured">Measured</span><span class="ds target">Proposal target</span><span class="ds missing">Not recorded</span></div>
+    </div>
+    <div class="results" id="results"></div>
+  </section>
+</main>
 
 <footer>
-  <p>Whether an alert was real laundering is known only because this replays IBM’s labelled test days; a live system wouldn’t know. Scores come from the Stage 1 model’s 120 decision trees, run in plain Scala without Spark; reasons from <span class="mono">rules/reasons.rules</span>, each with its <span class="term" tabindex="0" data-tip="How many times more common laundering was among past payments matching the reason than among all payments.">lift</span> measured on the training days. Triage decisions are saved in this browser only.</p>
+  <p>Data: IBM’s simulated bank payments (HI-Small), replayed; no real customer data. Whether an alert was laundering is known only from the simulation’s labels, which a live system wouldn’t have, and the model never sees them. Scores come from the Stage 1 model’s 120 decision trees, run in plain Scala without Spark; reason codes from <span class="mono">rules/reasons.rules</span>, each with its <span class="term" tabindex="0" data-tip="How many times more common laundering was among past payments matching the reason than among all payments, measured on the training days.">lift</span> measured on the training days. Review decisions and notes are saved in this browser only.</p>
 </footer>
 
 <dialog id="upload" aria-labelledby="uploadTitle">
@@ -650,19 +887,20 @@
 <dialog id="guide" class="guide" aria-labelledby="guideTitle">
   <div class="dialog-head"><h2 id="guideTitle">How to read this page</h2><button id="closeGuide" class="primary" type="button">Start watching</button></div>
   <div class="dialog-body">
-    <p>A bank handles millions of payments a day, and a few are money laundering: criminals moving dirty money through accounts until it looks clean. Banks must find it and report it. This monitor replays four days of IBM’s simulated bank payments and checks each one as it arrives.</p>
+    <p>A bank handles millions of payments a day, and a few are money laundering: criminals moving dirty money through accounts until it looks clean. Banks must find it and report it. This monitor replays four days of IBM’s simulated bank payments, with no real customer data, and checks each one as it arrives.</p>
     <ul>
-      <li><strong>The alert queue</strong> lists payments suspicious enough to show an analyst. Click one to see why it was flagged, then escalate, dismiss or mark it reviewed, with a note.</li>
-      <li><strong>Accounts</strong> are clickable everywhere: you get every alert that touched the account. The search box does the same.</li>
-      <li><strong>Cases</strong> group alerts that share accounts. Each has a suspicious activity summary, ready for a report, and a drawing of where the money went.</li>
-      <li><strong>Model vs. rules</strong> compares the model with the fixed rules banks have traditionally used, on the same payments, live.</li>
-      <li><strong>The threshold</strong> is the trade-off every bank faces: lower it to catch more laundering, at the cost of more false alarms.</li>
-      <li><strong>Your file</strong> runs the monitor on any file of payments in IBM’s format, with every feature worked out live.</li>
+      <li><strong>Live monitor</strong> replays the payments: pause, change the speed, move the alert threshold, and watch alerts arrive. Click an alert to investigate it.</li>
+      <li><strong>Alerts</strong> lists every alert, to sort and filter by score, day, amount, rail, scheme label or reason code. Each opens with its evidence in separate parts: the payment, the model’s reason codes, the hand-written rules it matches, and the accounts’ recent activity. Escalate, dismiss or mark it reviewed, with a note.</li>
+      <li><strong>Cases</strong> group alerts that share accounts. Trace the money through a network you can click, a timeline and a table of payments in order, with a draft summary for an analyst to review.</li>
+      <li><strong>Results</strong> shows what the project measured, on which data and time split, beside the proposal’s targets.</li>
+      <li><strong>A score is a signal, not proof.</strong> The model ranks payments for a person to review; it never decides that one is laundering.</li>
+      <li><strong>The data is simulated:</strong> IBM’s synthetic bank payments, with labels from the simulator. Your own file can be checked too.</li>
     </ul>
     <h3>The 8 shapes laundering takes</h3>
     <div class="schemes" id="schemes"></div>
     <h3>Keyboard</h3>
     <div class="keys">
+      <span><kbd>1</kbd> – <kbd>4</kbd></span><span>Live monitor, Alerts, Cases, Results</span>
       <kbd>/</kbd><span>Look up an account</span>
       <kbd>space</kbd><span>Pause or resume the replay</span>
       <span><kbd>j</kbd> <kbd>k</kbd></span><span>Next or previous alert</span>
@@ -717,16 +955,16 @@
   };
   const schemeName = key => (SCHEMES[key] || { name: key ? key.charAt(0) + key.slice(1).toLowerCase() : 'Unlisted' }).name;
 
-  // Plain words for the facts behind an alert
+  // Plain words for the facts behind an alert, with the window of past activity each one looks at
   const FACTS = [
-    ['pairPayments7d', 'Earlier payments to this receiver in the past week', v => v === 0 ? 'None: a new payee' : number.format(v)],
-    ['senderMinutesSinceReceived', 'Minutes since the sender last received money', v => v >= 10080 ? 'Over a week, or never' : number.format(v)],
-    ['receiverRecv24hParties', 'Different accounts that paid the receiver in the past day', v => number.format(v)],
-    ['senderSent24hParties', 'Different accounts the sender paid in the past day', v => number.format(v)],
-    ['amountVsSenderAverage24h', 'This payment against the sender’s usual payment', v => v < 0 ? 'No earlier payments' : `${v.toFixed(1)}×`],
-    ['reciprocal7d', 'Payments from the receiver back to the sender in the past week', v => number.format(v)],
-    ['cyclePaths7d', 'Loops this payment closes (money back in 3 steps)', v => number.format(v)],
-    ['scatterGatherPaths7d', 'Other go-betweens from the same source to this receiver', v => number.format(v)]
+    ['pairPayments7d', 'Earlier payments from the sender to this receiver', 'past 7 days', v => v === 0 ? 'None: a new payee' : number.format(v)],
+    ['senderMinutesSinceReceived', 'Minutes since the sender last received money', 'up to 7 days back', v => v >= 10080 ? 'Over a week, or never' : number.format(v)],
+    ['receiverRecv24hParties', 'Different accounts that paid the receiver', 'past 24 hours', v => number.format(v)],
+    ['senderSent24hParties', 'Different accounts the sender paid', 'past 24 hours', v => number.format(v)],
+    ['amountVsSenderAverage24h', 'This payment against the sender’s usual payment', 'past 24 hours', v => v < 0 ? 'No earlier payments' : `${v.toFixed(1)}×`],
+    ['reciprocal7d', 'Payments from the receiver back to the sender', 'past 7 days', v => number.format(v)],
+    ['cyclePaths7d', 'Loops this payment closes (money back in 3 steps)', 'past 7 days', v => number.format(v)],
+    ['scatterGatherPaths7d', 'Other go-betweens from the same source to this receiver', 'past 7 days', v => number.format(v)]
   ];
 
   // ---------- Small helpers ----------
@@ -773,7 +1011,7 @@
     const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = t;
     try { localStorage.setItem('aml-theme', t); } catch (e) {}
-    themeIcon(); draw(); drawSparks(); rerenderDetail();
+    themeIcon(); draw(); drawSparks(); rerenderDetail(); if (resultsDrawn) renderResults(true);
   });
 
   // ---------- Drawings ----------
@@ -842,39 +1080,311 @@
     return { nodes, edges, pos, W, H };
   }
 
-  function drawNetwork(payments, focus) {
+  /** A network of accounts. Returns the drawing, and setFocus to pick out one account's money or one pair's payments. */
+  function drawNetwork(payments, focus, opts = {}) {
     const { nodes, edges, pos, W, H } = layout(payments);
-    const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'The case drawn as a network of accounts' });
+    const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `A network of ${nodes.length} accounts and ${edges.length} money flows` });
     markers(root, 'net-real', css('--real'));
     markers(root, 'net-alarm', css('--alarm'));
     markers(root, 'net-plain', css('--accent'));
     const g = svg('g');
     const most = Math.max(1, ...edges.map(e => e.payments.reduce((s, p) => s + (p.amountUsd || 0), 0)));
+    const edgeEls = [], nodeEls = new Map();
     edges.forEach(e => {
       const real = e.payments.some(p => p.real);
       const total = e.payments.reduce((s, p) => s + (p.amountUsd || 0), 0);
       const color = !labelled ? css('--accent') : real ? css('--real') : css('--alarm');
-      arrow(g, pos.get(e.from), pos.get(e.to), 16, color, !labelled ? 'net-plain' : real ? 'net-real' : 'net-alarm',
-        `${e.from} paid ${e.to}: ${e.payments.length} payment${e.payments.length > 1 ? 's' : ''}, ${dollars.format(total)}`, 1.4 + 2.6 * Math.sqrt(total / most));
+      const label = `${e.from} paid ${e.to}: ${e.payments.length} payment${e.payments.length > 1 ? 's' : ''}, ${dollars.format(total)}`;
+      const eg = svg('g', { class: 'edge', tabindex: opts.onEdge ? 0 : -1, role: opts.onEdge ? 'button' : 'img', 'aria-label': label });
+      arrow(eg, pos.get(e.from), pos.get(e.to), 16, color, !labelled ? 'net-plain' : real ? 'net-real' : 'net-alarm', label, 1.4 + 2.6 * Math.sqrt(total / most));
+      // A fat invisible line, so the arrow is easy to hit
+      const [x1, y1] = pos.get(e.from), [x2, y2] = pos.get(e.to);
+      eg.append(svg('line', { x1, y1, x2, y2, stroke: 'transparent', 'stroke-width': 14 }));
+      if (edges.length <= 14) {
+        const t = svg('text', { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 6, 'text-anchor': 'middle', 'font-size': 11, fill: css('--ink-2'), 'font-family': css('--mono'), 'paint-order': 'stroke', stroke: css('--panel-2'), 'stroke-width': 4 });
+        t.textContent = compactUsd(total);
+        eg.append(t);
+      }
+      if (opts.onEdge) {
+        eg.addEventListener('click', () => opts.onEdge(e));
+        eg.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); opts.onEdge(e); } });
+      }
+      edgeEls.push({ e, g: eg });
+      g.append(eg);
     });
     nodes.forEach(n => {
       const [x, y] = pos.get(n);
       const isFocus = focus && n === focus;
       const grp = svg('g', { style: 'cursor:pointer', tabindex: 0, role: 'button', 'aria-label': `Account ${n}` });
       grp.append(svg('circle', { cx: x, cy: y, r: 16, fill: isFocus ? css('--accent-soft') : css('--panel'), stroke: isFocus ? css('--accent') : css('--ink'), 'stroke-width': isFocus ? 2.4 : 1.6 }));
-      const t = svg('title'); t.textContent = `${n} · click to look up`; grp.append(t);
-      grp.addEventListener('click', () => openAccount(n));
-      grp.addEventListener('keydown', ev => { if (ev.key === 'Enter') openAccount(n); });
+      const t = svg('title'); t.textContent = opts.onNode ? `${n} · click to trace its money` : `${n} · click to look up`; grp.append(t);
+      const act = () => (opts.onNode ? opts.onNode(n) : openAccount(n));
+      grp.addEventListener('click', act);
+      grp.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); } });
       g.append(grp);
+      nodeEls.set(n, grp);
       if (nodes.length <= 26) {
         const label = svg('text', { x, y: y + 31, 'text-anchor': 'middle', 'font-size': 11.5, fill: css('--muted'), 'font-family': css('--mono') });
         label.textContent = shortAccount(n);
-        g.append(label);
+        grp.append(label);
       }
     });
     root.append(g);
     const box = el('div', 'network'); box.append(root);
+    function setFocus(f) {
+      edgeEls.forEach(({ e, g: eg }) => {
+        const on = !f || (f.account ? e.from === f.account || e.to === f.account : `${e.from}>${e.to}` === f.pair);
+        eg.classList.toggle('dim', !on); eg.classList.toggle('hl', !!f && on);
+      });
+      nodeEls.forEach((grp, n) => {
+        const on = !f || (f.account ? n === f.account || edges.some(e => (e.from === f.account && e.to === n) || (e.to === f.account && e.from === n))
+          : f.pair.split('>').includes(n));
+        grp.classList.toggle('dim', !on);
+      });
+    }
+    return { box, setFocus };
+  }
+  const compactUsd = v => '$' + compact.format(v || 0);
+
+  /** The payments of a case along a time axis: one dot each, sized by amount. */
+  function drawTimeline(payments, onPick) {
+    const W = 760, H = 96, left = 16, right = W - 16, mid = 48;
+    const ms = payments.map(p => minuteOf(p.time));
+    let lo = Math.min(...ms), hi = Math.max(...ms);
+    if (hi - lo < 60) { lo -= 30; hi += 30; }
+    const x = m => left + (m - lo) / (hi - lo) * (right - left);
+    const most = Math.max(1, ...payments.map(p => p.amountUsd || 0));
+    const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `Timeline of ${payments.length} payments from ${payments[0].time} to ${payments[payments.length - 1].time} UTC` });
+    root.append(svg('line', { x1: left, y1: mid, x2: right, y2: mid, stroke: css('--rule-strong'), 'stroke-width': 1 }));
+    // Day boundaries
+    for (let d = Math.ceil(lo / 1440) * 1440; d <= hi; d += 1440) {
+      const px = x(d);
+      root.append(svg('line', { x1: px, y1: 12, x2: px, y2: H - 18, stroke: css('--rule'), 'stroke-dasharray': '2 4' }));
+      const t = svg('text', { x: px + 3, y: H - 6, 'font-size': 10.5, fill: css('--muted'), 'font-family': css('--mono') });
+      t.textContent = new Date(d * 60000).toISOString().slice(5, 10); root.append(t);
+    }
+    const ends = [[lo, 'start'], [hi, 'end']];
+    ends.forEach(([m, anchor]) => {
+      const t = svg('text', { x: anchor === 'start' ? left : right, y: 11, 'text-anchor': anchor, 'font-size': 10.5, fill: css('--muted'), 'font-family': css('--mono') });
+      t.textContent = new Date(m * 60000).toISOString().slice(5, 16).replace('T', ' '); root.append(t);
+    });
+    const placed = [], dots = [];
+    payments.forEach((p, i) => {
+      const px = x(ms[i]), r = 4 + 7 * Math.sqrt((p.amountUsd || 0) / most);
+      let lane = 0; while (placed.some(q => q.lane === lane && Math.abs(q.x - px) < q.r + r + 1)) lane++;
+      placed.push({ x: px, r, lane });
+      const py = mid + (lane % 2 ? 1 : -1) * Math.ceil(lane / 2) * 13;
+      const color = !labelled ? css('--accent') : p.real ? css('--real') : css('--alarm');
+      const c = svg('circle', { class: 'dot', cx: px, cy: py, r, fill: p.real || !labelled ? color : css('--panel'), stroke: color, 'stroke-width': 1.5, tabindex: 0, role: 'button',
+        'aria-label': `${p.time}: ${p.sender} paid ${p.receiver} ${dollars.format(p.amountUsd)} by ${p.format}` });
+      const t = svg('title'); t.textContent = `${p.time} UTC · ${shortAccount(p.sender)} → ${shortAccount(p.receiver)} · ${dollars.format(p.amountUsd)} · ${p.format}`; c.append(t);
+      c.addEventListener('click', () => onPick(p));
+      c.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onPick(p); } });
+      root.append(c); dots.push({ p, c });
+    });
+    const box = el('div', 'timeline'); box.append(root);
+    return { box, dots };
+  }
+
+  function sarPanel(c) {
+    const s = c.sar;
+    const box = el('section', 'sar draft');
+    const head = el('div'); head.style.display = 'flex'; head.style.justifyContent = 'space-between'; head.style.alignItems = 'center'; head.style.gap = '10px';
+    head.append(el('div', 'section-title', 'Suspicious activity summary'));
+    head.firstChild.style.marginBottom = '0';
+    box.append(head);
+    const dl = el('dl');
+    const row = (k, v) => dl.append(el('dt', null, k), el('dd', null, v));
+    row('Accounts', `${s.accounts}, at ${s.banks} bank${s.banks === 1 ? '' : 's'}`);
+    row('Payments', `${s.payments}, ${dollars.format(s.totalUsd)} in all`);
+    row('Dates', s.first === s.last ? `${s.first} UTC` : `${s.first} to ${s.last} UTC`);
+    row('Rails', s.formats.map(f => `${f.format} ${f.count}`).join(', '));
+    row('Reason codes', s.reasons.length ? s.reasons.map(r => `${r.text} (${r.count})`).join('; ') : 'None matched');
+    const note = el('p', 'muted small', 'Drafted automatically from the alerts. Check every fact, add your own findings, and decide whether a report is warranted; it is not filed from here.');
+    const tools = el('div', 'case-actions');
+    tools.append(button('Copy narrative', 'ghost', () => {
+      navigator.clipboard.writeText(s.narrative).then(() => toast('Draft narrative copied')).catch(() => toast('Couldn’t copy: select the text instead'));
+    }), button('Download draft (.txt)', null, () => downloadSar(c)));
+    box.append(dl, el('p', 'narrative', s.narrative), note, tools);
     return box;
+  }
+
+  function downloadSar(c) {
+    const s = c.sar, line = '-'.repeat(72);
+    const rows = c.payments.map(p => `${p.time}  ${p.sender.padEnd(18)} -> ${p.receiver.padEnd(18)} ${dollars.format(p.amountUsd).padStart(12)}  ${p.format.padEnd(12)} score ${p.score.toFixed(3)}`);
+    const notes = c.payments.filter(p => triage[p.txnId] && triage[p.txnId].note).map(p => `  ${p.txnId}: ${triage[p.txnId].note.replace(/\s+/g, ' ')}`);
+    const text = [`SUSPICIOUS ACTIVITY SUMMARY: DRAFT FOR ANALYST REVIEW, NOT A FILED REPORT`, line, `Likely shape: ${schemeName(c.scheme)}, ${c.why}`,
+      ...(shapeCaveat(c) ? [`Shape caveat: ${shapeCaveat(c)}`] : []), `Data: ${sourceName(source)}${/\.csv$/i.test(source) ? ' (uploaded file)' : ' (IBM simulated payments)'}`,
+      `Accounts: ${s.accounts}, at ${s.banks} bank${s.banks === 1 ? '' : 's'}`, `Payments: ${s.payments}, ${dollars.format(s.totalUsd)} in all`,
+      `Dates: ${s.first === s.last ? s.first : `${s.first} to ${s.last}`} UTC`, `Rails: ${s.formats.map(f => `${f.format} ${f.count}`).join(', ')}`,
+      `Reason codes: ${s.reasons.length ? s.reasons.map(r => `${r.text} (${r.count})`).join('; ') : 'none matched'}`, '', 'Narrative (draft)', line, s.narrative, '',
+      'Payments', line, ...rows, ...(notes.length ? ['', 'Analyst notes', line, ...notes] : []), '',
+      `Drafted by the AML monitor on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC. Scores are signals for review, not proof. Review before filing.`].join('\n');
+    const link = el('a'); link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    link.download = `sar-draft-case-${c.key}.txt`; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    toast('Draft downloaded');
+  }
+
+  /** When the case's shape shouldn't be trusted, and why (decisions 30 and 31). */
+  function shapeCaveat(c) {
+    const n = c.payments ? c.payments.length : c.alerts;
+    if (n <= 3) return `With ${n} payment${n === 1 ? '' : 's'}, there are too few to identify a scheme: many shapes look alike at this size (65 of the 79 attempts named wrongly in testing had 3 payments or fewer). “${schemeName(c.scheme)}” describes these payments, nothing more.`;
+    if (c.scheme === 'RANDOM') return 'No recognised shape: the payments form an irregular path, so no scheme can be named from them.';
+    if (c.scheme === 'BIPARTITE' || c.scheme === 'STACK') return 'Attempts of this shape are often split over several cases, because their payments may share no account; this case may be part of a larger one.';
+    return '';
+  }
+
+  let lastCase = null, caseList = [];
+  function openCase(key, remember = true, stay = false) {
+    if (!stay && view !== 'cases') setView('cases');
+    fetch(`/case?key=${key}`).then(r => r.ok ? r.json() : Promise.reject(r)).then(c => { lastCase = c; renderCase(c, remember); highlightCase(c.key); })
+      .catch(() => show('case', { type: 'case', id: key }, 'Case not found', 'Case', [el('p', 'muted', 'That case isn’t in the monitor any more: cases end when the monitor stops or a new file starts.')], remember));
+  }
+  function renderCase(c, remember = true) {
+    const ps = [...c.payments].sort((a, b) => minuteOf(a.time) - minuteOf(b.time) || a.txnId - b.txnId);
+    const s = c.sar;
+    const real = ps.filter(p => p.real).length;
+    const parts = [];
+
+    // Summary
+    const meta = el('div', 'case-meta');
+    [[dollars.format(s.totalUsd), 'total moved'], [s.first === s.last ? s.first.slice(5) : s.first.slice(0, 10) === s.last.slice(0, 10) ? `${s.first.slice(5)}–${s.last.slice(11)}` : `${s.first.slice(5, 10)} – ${s.last.slice(5, 10)}`, s.first === s.last ? 'one moment (UTC)' : 'date range (UTC)'],
+      [s.formats.map(f => f.format).join(', '), `payment rail${s.formats.length > 1 ? 's' : ''}`], [`${s.accounts} · ${s.banks}`, 'accounts · banks']]
+      .forEach(([v, l]) => { const d = el('div', 'stat'); d.append(el('div', 'v', v), el('div', 'l', l)); meta.append(d); });
+    parts.push(meta);
+
+    const shape = el('div', 'case-row');
+    const text = el('div'); text.style.minWidth = '0';
+    text.append(el('div', 'name', `Likely shape: ${schemeName(c.scheme)}`), el('div', 'why', `${c.why}. Named by fixed rules from who paid whom; ${ps.length} alert${ps.length > 1 ? 's' : ''}${labelled ? `, ${real} labelled laundering` : ''}.`));
+    shape.append(shapeDrawing(c.scheme, schemeName(c.scheme), labelled && real > 0), text);
+    parts.push(shape);
+    const caveat = shapeCaveat(c);
+    if (caveat) { const u = el('div', 'uncertain'); u.append(el('b', null, 'Shape uncertain. '), caveat); parts.push(u); }
+
+    const acts = el('div', 'case-actions');
+    const open = ps.filter(p => !(triage[p.txnId] && triage[p.txnId].status === 'escalated'));
+    const esc = button(open.length ? `Escalate all ${ps.length} alerts` : 'Whole case escalated', 'primary', () => {
+      const at = new Date().toISOString();
+      ps.forEach(p => { const t = triage[p.txnId] || {}; t.status = 'escalated'; t.at = at; triage[p.txnId] = t; });
+      saveTriage(); toast(`Case escalated: ${ps.length} alerts`); updateTriageCounts(); queueAlerts(); renderCase(c, false);
+    });
+    esc.disabled = !open.length;
+    acts.append(esc);
+    parts.push(acts);
+
+    // Reason codes behind it
+    const rc = el('div');
+    rc.append(el('div', 'section-title', 'Supporting reason codes'));
+    if (s.reasons.length) {
+      const ul = el('ul', 'reasons');
+      s.reasons.forEach(r => { const li = el('li'); const n = el('div', 'lift'); n.append(el('b', null, `${r.count}`), ` of ${ps.length}`); li.append(el('div', 't', r.text), n); ul.append(li); });
+      rc.append(ul);
+    } else rc.append(el('p', 'muted', 'No reason code matched any of its alerts: the model flagged them from combinations of features.'));
+    parts.push(rc);
+
+    // The network, the timeline and the trace, all linked
+    let focus = null;
+    const rows = new Map();
+    const net = drawNetwork(ps, null, { onNode: n => setF({ account: n }), onEdge: e => setF({ pair: `${e.from}>${e.to}` }) });
+    const tl = drawTimeline(ps, p => setF({ pair: `${p.sender}>${p.receiver}` }));
+    const status = el('span', null, 'Showing every payment.');
+    const clear = button('Show all', 'ghost', () => setF(null)); clear.hidden = true;
+    const look = button('Look up this account →', 'ghost', () => focus && focus.account && openAccount(focus.account)); look.hidden = true;
+    const matches = p => !focus || (focus.account ? p.sender === focus.account || p.receiver === focus.account : `${p.sender}>${p.receiver}` === focus.pair);
+    function setF(f) {
+      focus = f && focus && JSON.stringify(f) === JSON.stringify(focus) ? null : f;
+      net.setFocus(focus);
+      tl.dots.forEach(({ p, c: dot }) => dot.setAttribute('opacity', matches(p) ? 1 : 0.2));
+      rows.forEach((tr, p) => { tr.classList.toggle('sel', !!focus && matches(p)); tr.style.opacity = matches(p) ? 1 : 0.4; });
+      if (!focus) status.textContent = 'Showing every payment.';
+      else if (focus.account) {
+        const inn = ps.filter(p => p.receiver === focus.account), out = ps.filter(p => p.sender === focus.account);
+        const sum = xs => dollars.format(xs.reduce((t, p) => t + (p.amountUsd || 0), 0));
+        status.textContent = `${focus.account}: received ${sum(inn)} in ${inn.length}, sent ${sum(out)} in ${out.length}.`;
+      } else {
+        const [a, b] = focus.pair.split('>'), xs = ps.filter(matches);
+        status.textContent = `${shortAccount(a)} → ${shortAccount(b)}: ${xs.length} payment${xs.length > 1 ? 's' : ''}, ${dollars.format(xs.reduce((t, p) => t + (p.amountUsd || 0), 0))}.`;
+      }
+      clear.hidden = !focus; look.hidden = !(focus && focus.account);
+    }
+    const nb = el('div');
+    nb.append(el('div', 'section-title', 'Where the money went'),
+      el('p', 'muted small', 'Circles are accounts; arrows point the way money moved, thicker for more money. Click an account to trace its money in and out, or an arrow to pick out those payments.'));
+    nb.lastChild.style.marginBottom = '8px';
+    const bar = el('div', 'netbar'); const btns = el('div', 'case-actions'); btns.append(look, clear); bar.append(status, btns);
+    nb.append(net.box, bar);
+    parts.push(nb);
+    const tb = el('div'); tb.append(el('div', 'section-title', 'Timeline'), tl.box,
+      el('p', 'muted small', `Each dot is a payment, sized by amount${labelled ? '; filled if labelled laundering, hollow if labelled normal' : ''}.`));
+    tb.lastChild.style.marginTop = '6px';
+    parts.push(tb);
+
+    // The money trace: each payment in time order, and where that money went next
+    const wrap = el('div', 'tablewrap'), table = el('table', 'grid'), head = el('thead'), hr = el('tr');
+    ['#', 'Time (UTC)', 'From', 'To', 'Amount', 'Rail', 'Then', 'Score'].forEach((h, i) => { const th = el('th', i === 4 || i === 7 ? 'num' : null, h); th.scope = 'col'; hr.append(th); });
+    head.append(hr);
+    const body = el('tbody');
+    ps.forEach((p, i) => {
+      const m = minuteOf(p.time);
+      const next = ps.find(q => q !== p && q.sender === p.receiver && minuteOf(q.time) >= m);
+      const gap = next ? minuteOf(next.time) - m : null;
+      const then = next ? `passed on to ${shortAccount(next.receiver)} ${gap < 60 ? `${gap} min` : gap < 1440 ? `${Math.round(gap / 60)} h` : `${(gap / 1440).toFixed(1)} days`} later` : 'not passed on within the case';
+      const tr = el('tr');
+      tr.append(el('td', 'mono', String(i + 1)), el('td', null, p.time.slice(5)), el('td', 'mono', shortAccount(p.sender)), el('td', 'mono', shortAccount(p.receiver)),
+        el('td', 'num', dollars.format(p.amountUsd)), el('td', null, p.format), el('td', next ? null : 'muted', then), el('td', 'num', p.score.toFixed(3)));
+      tr.title = `${p.sender} → ${p.receiver} · open the alert`;
+      tr.addEventListener('click', () => { const a = byId.get(p.txnId); if (a) openAlert(a); else toast('That alert has left the page’s queue'); });
+      rows.set(p, tr);
+      body.append(tr);
+    });
+    table.append(head, body); wrap.append(table);
+    const pt = el('div'); pt.append(el('div', 'section-title', 'Money trace, in time order'), wrap);
+    parts.push(pt);
+
+    parts.push(sarPanel(c));
+    show('case', { type: 'case', id: c.key }, `${schemeName(c.scheme)} case`, `Case · ${ps.length} alert${ps.length > 1 ? 's' : ''} · from #${c.key}`, parts, remember);
+  }
+
+  // ---------- The case list ----------
+  const CS = { sort: 'size', shape: '' };
+  function highlightCase(key) { document.querySelectorAll('#cases .row').forEach(r => r.setAttribute('aria-current', String(Number(r.dataset.key) === key))); }
+  function showCases(data) {
+    caseList = data.cases;
+    $('navCases').textContent = compact.format(data.total);
+    $('casesTotal').textContent = data.total ? `${number.format(data.total)} so far${data.total > data.cases.length ? ` · largest ${data.cases.length} shown` : ''}` : 'None yet';
+    const shapes = [...new Set(data.cases.map(c => c.scheme))].sort();
+    fillSelect('cShape', [['', 'Any shape']], shapes.map(s => [s, schemeName(s)]));
+    if (view !== 'cases') return;
+    let cs = data.cases.filter(c => !CS.shape || c.scheme === CS.shape);
+    if (CS.sort === 'new') cs = [...cs].sort((a, b) => (a.first < b.first ? 1 : -1));
+    if (CS.sort === 'old') cs = [...cs].sort((a, b) => (a.first < b.first ? -1 : 1));
+    const list = $('cases');
+    const current = paneState.case && paneState.case.type === 'case' ? paneState.case.id : null;
+    list.replaceChildren(...cs.map(c => {
+      const li = el('li'), b = el('button', 'row' + (!labelled ? ' unlabelled' : c.real ? '' : ' alarm'));
+      b.type = 'button'; b.dataset.key = c.key;
+      if (c.key === current) b.setAttribute('aria-current', 'true');
+      const row = el('div', 'case-row'), text = el('div');
+      text.style.minWidth = '0';
+      text.append(el('div', 'name', `${schemeName(c.scheme)}${c.alerts <= 3 ? '?' : ''}`), el('div', 'why', c.why));
+      if (c.alerts <= 3) text.append(el('span', 'chip dashed', 'too few payments to name a scheme'));
+      const mini = el('div', 'mini'); mini.append(el('b', null, `${c.alerts} alert${c.alerts > 1 ? 's' : ''}`), labelled ? `${c.real} labelled · ${c.first.slice(5)}` : c.first.slice(5));
+      row.append(shapeDrawing(c.scheme, schemeName(c.scheme), labelled && c.real > 0), text, mini);
+      b.append(row);
+      b.setAttribute('aria-label', `${schemeName(c.scheme)} case, ${c.alerts} alerts, from ${c.first}`);
+      b.addEventListener('click', () => openCase(c.key));
+      li.append(b);
+      return li;
+    }));
+    list.hidden = !cs.length;
+    $('noCases').hidden = !!cs.length;
+    $('noCases').textContent = data.cases.length && !cs.length ? 'No cases of this shape.' : stopped && !data.cases.length ? 'The monitor has stopped; no cases formed.' : 'Cases form as alerts arrive. Each gets a drawing of its money, a timeline and a draft summary.';
+  }
+  $('cSort').addEventListener('change', () => { CS.sort = $('cSort').value; pollCases(); });
+  $('cShape').addEventListener('change', () => { CS.shape = $('cShape').value; pollCases(); });
+  function pollCases() {
+    return fetch('/cases?limit=200').then(r => r.json()).then(c => { caseTotal = c.total; showCases(c); }).catch(() => {});
   }
 
   function sparkline(target, values, color, fillIt = true) {
@@ -942,63 +1452,161 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });
 
+  // ---------- Views: Live monitor, Alerts, Cases, Results ----------
+  const VIEWS = ['live', 'alerts', 'cases', 'results'];
+  let view = 'live';
+  function setView(name, push = true) {
+    if (!VIEWS.includes(name)) name = 'live';
+    view = name;
+    VIEWS.forEach(v => { $(`view-${v}`).hidden = v !== name; });
+    document.querySelectorAll('.tabs a').forEach(a => {
+      if (a.dataset.view === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (push && location.hash !== `#${name}`) history.pushState(null, '', `#${name}`);
+    if (name === 'live') { queueDraw(); drawSparks(); }
+    if (name === 'alerts') renderAlerts();
+    if (name === 'cases') pollCases();
+    if (name === 'results') renderResults();
+    window.scrollTo({ top: 0 });
+  }
+  window.addEventListener('popstate', () => setView(location.hash.slice(1), false));
+  document.querySelectorAll('.tabs a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); setView(a.dataset.view); }));
+  $('feedAll').addEventListener('click', e => { e.preventDefault(); setView('alerts'); });
+
   // ---------- Alerts ----------
   const alerts = [], marks = [], byId = new Map();
   let truth = 'all', statusFilter = 'all', query = '', labelled = true;
+  const F = { sort: 'new', day: '', rail: '', scheme: '', reason: '', score: null, amount: null };
+  const dayOf = a => a.time.slice(0, 10);
+  const reasonKey = r => String(r.lift);
+  const reasonLabels = new Map();   // the same reason reads differently with its numbers; it's grouped by its lift
+  const general = text => text.replace(/\$?\d[\d,.]*/g, '…');
   const matchesQuery = a => !query || a.sender.toLowerCase().includes(query) || a.receiver.toLowerCase().includes(query);
   const shows = a => (truth === 'all' || !labelled || (truth === 'real') === a.isLaundering)
-    && (statusFilter === 'all' || statusOf(a) === statusFilter) && matchesQuery(a);
+    && (statusFilter === 'all' || statusOf(a) === statusFilter) && matchesQuery(a)
+    && (!F.day || dayOf(a) === F.day) && (!F.rail || a.format === F.rail)
+    && (!F.scheme || (F.scheme === '__none' ? !a.scheme : a.scheme === F.scheme))
+    && (!F.reason || (F.reason === '__none' ? !a.reasons.length : a.reasons.some(r => reasonKey(r) === F.reason)))
+    && (F.score === null || a.score >= F.score) && (F.amount === null || (a.amountUsd || 0) >= F.amount);
+  const SORTS = {
+    new: (a, b) => b.txnId - a.txnId || (b.time < a.time ? -1 : 1),
+    old: (a, b) => a.txnId - b.txnId,
+    score: (a, b) => b.score - a.score,
+    amount: (a, b) => (b.amountUsd || 0) - (a.amountUsd || 0),
+    amountAsc: (a, b) => (a.amountUsd || 0) - (b.amountUsd || 0)
+  };
+  const visibleAlerts = () => { const v = alerts.filter(shows); if (F.sort !== 'new') v.sort(SORTS[F.sort]); return v; };
+  const scoreMeter = score => {
+    const meter = el('span', 'meter'), bar = el('i'), fill = el('b');
+    fill.style.width = `${Math.max(4, Math.min(100, (score - 0.5) / 0.5 * 100))}%`;
+    bar.append(fill); meter.append(bar, score.toFixed(3)); meter.title = `Score ${score.toFixed(3)}: a signal for review`;
+    return meter;
+  };
+  const labelChip = a => el('span', 'chip ' + (a.isLaundering ? 'real' : 'alarm'),
+    a.isLaundering ? (a.scheme ? `Label: ${schemeName(a.scheme)}` : 'Label: laundering') : 'Label: normal');
 
-  function alertRow(a, fresh) {
+  function alertRow(a) {
     const li = el('li');
-    const b = el('button', 'row' + (!labelled ? ' unlabelled' : a.isLaundering ? '' : ' alarm') + (fresh ? ' fresh' : ''));
+    const b = el('button', 'row' + (!labelled ? ' unlabelled' : a.isLaundering ? '' : ' alarm'));
     b.type = 'button'; b.dataset.id = a.txnId;
-    if (current && current.type === 'alert' && current.id === a.txnId) b.setAttribute('aria-current', 'true');
+    if (paneState.alert && paneState.alert.type === 'alert' && paneState.alert.id === a.txnId) b.setAttribute('aria-current', 'true');
     const top = el('div', 'top');
-    top.append(el('span', 'amount', dollars.format(a.amountUsd)), el('span', 'meta', `${a.format} · ${shortTime(a.time)}`));
+    top.append(el('span', 'amount', dollars.format(a.amountUsd)), el('span', 'meta', `${a.format} · ${a.time} UTC`));
     const right = el('span', 'right');
     const st = statusOf(a);
     if (st !== 'open') right.append(el('span', 'badge ' + st, st));
-    const meter = el('span', 'meter'), bar = el('i'), fill = el('b');
-    fill.style.width = `${Math.max(4, Math.min(100, (a.score - 0.5) / 0.5 * 100))}%`;
-    bar.append(fill); meter.append(bar, a.score.toFixed(3)); meter.title = `Score ${a.score.toFixed(3)}`;
-    right.append(meter);
+    right.append(scoreMeter(a.score));
     top.append(right);
-    b.append(top, el('div', 'accts', `${shortAccount(a.sender)} → ${shortAccount(a.receiver)}`));
+    b.append(top, el('div', 'accts', `${a.sender} → ${a.receiver}`));
     const chips = el('div', 'chips');
-    if (labelled) chips.append(el('span', 'chip ' + (a.isLaundering ? 'real' : 'alarm'), a.isLaundering ? (a.scheme ? schemeName(a.scheme) : 'Laundering') : 'False alarm'));
+    if (labelled) chips.append(labelChip(a));
     a.reasons.slice(0, 2).forEach(r => chips.append(el('span', 'chip', r.text)));
-    if (a.reasons.length > 2) chips.append(el('span', 'chip dashed', `+${a.reasons.length - 2}`));
-    if (!a.reasons.length) chips.append(el('span', 'chip dashed', 'No reason matched'));
+    if (a.reasons.length > 2) chips.append(el('span', 'chip dashed', `+${a.reasons.length - 2} reasons`));
+    if (!a.reasons.length) chips.append(el('span', 'chip dashed', 'No reason code matched'));
+    if (a.rules && a.rules.length) chips.append(el('span', 'chip dashed', `§ ${a.rules.length} rule${a.rules.length > 1 ? 's' : ''}`));
     b.append(chips);
+    b.setAttribute('aria-label', `${dollars.format(a.amountUsd)} by ${a.format} at ${a.time}, score ${a.score.toFixed(3)}, ${a.reasons.length} reason codes`);
     b.addEventListener('click', () => openAlert(a));
     li.append(b);
     return li;
   }
+
+  /** Keeps a select's options in step with what the held alerts contain, without losing the choice. */
+  function fillSelect(id, first, options) {
+    const s = $(id), keep = s.value;
+    const want = first.concat(options);
+    const now = [...s.options].map(o => o.value + '\u0000' + o.textContent).join('\u0001');
+    if (now === want.map(([v, t]) => v + '\u0000' + t).join('\u0001')) return;
+    s.replaceChildren(...want.map(([v, t]) => { const o = el('option', null, t); o.value = v; return o; }));
+    s.value = want.some(([v]) => v === keep) ? keep : '';
+  }
+  function refreshFilterOptions() {
+    const days = [...new Set(alerts.map(dayOf))].sort();
+    fillSelect('fDay', [['', 'Any day']], days.map(d => [d, d]));
+    fillSelect('fRail', [['', 'Any rail']], [...new Set(alerts.map(a => a.format))].sort().map(r => [r, r]));
+    const schemes = [...new Set(alerts.filter(a => a.scheme).map(a => a.scheme))].sort();
+    fillSelect('fScheme', [['', 'Any']], labelled ? schemes.map(s => [s, schemeName(s)]).concat([['__none', 'No scheme label (unknown)']]) : [['__none', 'No labels in this file']]);
+    fillSelect('fReason', [['', 'Any']], [...reasonLabels.entries()].sort((a, b) => Number(b[0]) - Number(a[0]))
+      .map(([k, t]) => [k, `${t} (${Number(k).toFixed(1)}×)`]).concat([['__none', 'No reason code matched']]));
+  }
+
+  let alertsDirty = true, renderQueued = false;
   function renderAlerts() {
-    const visible = alerts.filter(shows);
-    $('alerts').replaceChildren(...visible.map(a => alertRow(a)));
+    alertsDirty = false;
+    refreshFilterOptions();
+    const visible = visibleAlerts();
+    $('alerts').replaceChildren(...visible.map(alertRow));
     $('alerts').hidden = !visible.length;
     $('noAlerts').hidden = !!visible.length;
+    const filtered = F.day || F.rail || F.scheme || F.reason || F.score !== null || F.amount !== null || truth !== 'all' || statusFilter !== 'all';
     $('noAlertsText').textContent = !alerts.length
-      ? 'No alerts yet. A payment appears here the moment its score reaches the threshold.'
-      : query ? `No alerts touch an account matching “${query}”.` : 'No alerts of this kind yet.';
-    $('queueCount').textContent = alerts.length ? `${number.format(visible.length)} shown · newest first` : 'Newest first';
+      ? (stopped ? 'The monitor has stopped, and no alerts were raised.' : 'No alerts yet. A payment appears here the moment its score reaches the threshold.')
+      : query ? `No alerts touch an account matching “${query}”.` : filtered ? 'No alerts match these filters. Clear them to see every alert.' : 'No alerts of this kind yet.';
+    $('queueCount').textContent = alerts.length ? `${number.format(visible.length)} of ${number.format(alerts.length)} held · ${$('fSort').selectedOptions[0].textContent.toLowerCase()}` : 'Newest first';
   }
-  let pendingRender = false;
+  function queueAlerts() {
+    if (view !== 'alerts') { alertsDirty = true; return; }
+    if (!renderQueued) { renderQueued = true; setTimeout(() => { renderQueued = false; renderAlerts(); }, 400); }
+  }
+
+  // The live feed on the monitor: the latest dozen, in a table that's quick to scan
+  const FeedRows = 12;
+  function feedRow(a) {
+    const tr = el('tr', (!labelled ? 'unlabelled' : a.isLaundering ? '' : 'alarm') + ' fresh');
+    tr.tabIndex = 0;
+    tr.setAttribute('aria-label', `Open alert: ${dollars.format(a.amountUsd)} by ${a.format} at ${a.time}, score ${a.score.toFixed(3)}`);
+    const rs = el('div', 'rs');
+    if (a.reasons.length) { const top = a.reasons[0]; const c = el('span', 'chip', top.text); c.title = a.reasons.map(r => r.text).join(' · '); rs.append(c); }
+    if (a.reasons.length > 1) rs.append(el('span', 'chip dashed', `+${a.reasons.length - 1}`));
+    if (!a.reasons.length) rs.append(el('span', 'chip dashed', 'none matched'));
+    const rsTd = el('td', 'hide-s'); rsTd.append(rs);
+    const sc = el('td', 'num'); sc.append(scoreMeter(a.score));
+    tr.append(el('td', 'acc', a.time.slice(5)), el('td', 'amt', dollars.format(a.amountUsd)), el('td', 'hide-s rail', a.format),
+      el('td', 'acc', `${shortAccount(a.sender)} → ${shortAccount(a.receiver)}`), sc, rsTd);
+    tr.title = `${a.sender} → ${a.receiver}`;
+    const open = () => openAlert(a);
+    tr.addEventListener('click', open);
+    tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    return tr;
+  }
+  function addFeed(a) {
+    $('feed').prepend(feedRow(a));
+    while ($('feed').children.length > FeedRows) $('feed').lastChild.remove();
+    $('feedWrap').hidden = false; $('feedEmpty').hidden = true;
+  }
+  function resetFeed() { $('feed').replaceChildren(); $('feedWrap').hidden = true; $('feedEmpty').hidden = false; }
+
+  let pendingCounts = false;
   function addAlert(a) {
+    if (!a.rules) a.rules = null;   // an older monitor sends no rules: shown as unavailable, not as "none matched"
     alerts.unshift(a); byId.set(a.txnId, a);
     if (alerts.length > MaxAlerts) byId.delete(alerts.pop().txnId);
+    a.reasons.forEach(r => { if (!reasonLabels.has(reasonKey(r))) reasonLabels.set(reasonKey(r), general(r.text)); });
     marks.push({ minute: minuteOf(a.time), real: a.isLaundering });
     if (marks.length > 5000) marks.splice(0, marks.length - 5000);
-    if (a.isLaundering && a.scheme) schemeCounts.set(a.scheme, (schemeCounts.get(a.scheme) || 0) + 1);
-    else if (a.isLaundering) schemeCounts.set('', (schemeCounts.get('') || 0) + 1);
-    if (shows(a)) {
-      $('alerts').prepend(alertRow(a, true));
-      while ($('alerts').children.length > MaxAlerts) $('alerts').lastChild.remove();
-      $('alerts').hidden = false; $('noAlerts').hidden = true;
-    }
-    if (!pendingRender) { pendingRender = true; requestAnimationFrame(() => { pendingRender = false; updateTriageCounts(); renderMix(); $('queueCount').textContent = `${number.format(alerts.filter(shows).length)} shown · newest first`; }); }
+    addFeed(a);
+    queueAlerts();
+    if (!pendingCounts) { pendingCounts = true; requestAnimationFrame(() => { pendingCounts = false; updateTriageCounts(); $('navAlerts').textContent = compact.format(alerts.length); }); }
   }
   function wireSeg(id, attr, set) {
     document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => {
@@ -1009,53 +1617,76 @@
   }
   wireSeg('truthSeg', 'truth', v => { truth = v; });
   wireSeg('statusSeg', 'status', v => { statusFilter = v; });
+  const num = v => v === '' || isNaN(Number(v)) ? null : Number(v);
+  [['fSort', 'sort'], ['fDay', 'day'], ['fRail', 'rail'], ['fScheme', 'scheme'], ['fReason', 'reason']]
+    .forEach(([id, k]) => $(id).addEventListener('change', () => { F[k] = $(id).value; renderAlerts(); }));
+  [['fScore', 'score'], ['fAmount', 'amount']].forEach(([id, k]) => $(id).addEventListener('input', () => { F[k] = num($(id).value); renderAlerts(); }));
+  $('clearFilters').addEventListener('click', () => {
+    Object.assign(F, { sort: 'new', day: '', rail: '', scheme: '', reason: '', score: null, amount: null });
+    ['fSort', 'fDay', 'fRail', 'fScheme', 'fReason', 'fScore', 'fAmount'].forEach(id => { $(id).value = id === 'fSort' ? 'new' : ''; });
+    truth = 'all'; statusFilter = 'all'; query = ''; $('q').value = '';
+    document.querySelectorAll('#truthSeg button, #statusSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.truth === 'all' || b.dataset.status === 'all')));
+    renderAlerts();
+  });
 
-  // ---------- The investigation pane ----------
-  let current = null;          // { type: 'alert' | 'case' | 'account' | 'home', id }
-  const trail = [];
-  function show(view, title, crumbs, children, remember = true) {
-    if (remember && current && current.type !== 'home' && !(current.type === view.type && current.id === view.id)) trail.push(current);
-    current = view;
-    $('detailTitle').textContent = title;
-    $('detailCrumbs').textContent = `03 — ${crumbs}`;
-    $('detailBody').replaceChildren(...children);
-    $('detailBody').scrollTop = 0;
-    $('detailBack').hidden = !trail.length;
-    $('detail').classList.toggle('open', view.type !== 'home');
-    document.querySelectorAll('#alerts .row').forEach(r => r.setAttribute('aria-current', String(view.type === 'alert' && Number(r.dataset.id) === view.id)));
+  // ---------- Investigation panes: one for alerts and accounts, one for cases ----------
+  const PANES = {
+    alert: { root: 'alertPane', title: 'alertTitle', crumbs: 'alertCrumbs', body: 'alertBody', view: 'alerts' },
+    case: { root: 'casePane', title: 'caseTitle', crumbs: 'caseCrumbs', body: 'caseBody', view: 'cases' }
+  };
+  const paneState = { alert: null, case: null };
+  const trail = [];   // where Back goes: [pane, state]
+  function show(pane, state, title, crumbs, children, remember = true) {
+    const p = PANES[pane], prev = paneState[pane];
+    if (remember && prev && prev.type !== 'home' && !(prev.type === state.type && prev.id === state.id)) trail.push(prev);
+    paneState[pane] = state;
+    $(p.title).textContent = title;
+    $(p.crumbs).textContent = crumbs;
+    $(p.body).replaceChildren(...children);
+    $(p.body).scrollTop = 0;
+    document.querySelectorAll('.detail2 .back').forEach(b => { b.hidden = !trail.length; });
+    $(p.root).classList.toggle('open', state.type !== 'home');
+    if (pane === 'alert') document.querySelectorAll('#alerts .row').forEach(r => r.setAttribute('aria-current', String(state.type === 'alert' && Number(r.dataset.id) === state.id)));
+  }
+  function restore(state, remember = false) {
+    if (!state || state.type === 'home') return;
+    if (state.type === 'alert' && byId.has(state.id)) openAlert(byId.get(state.id), remember);
+    else if (state.type === 'account') openAccount(state.id, remember);
+    else if (state.type === 'case') openCase(state.id, remember);
   }
   function rerenderDetail() {
-    if (!current) return;
-    const v = current;
-    if (v.type === 'alert' && byId.has(v.id)) openAlert(byId.get(v.id), false);
-    else if (v.type === 'account') openAccount(v.id, false);
-    else if (v.type === 'case' && lastCase && lastCase.key === v.id) renderCase(lastCase, false);
-    else if (v.type === 'home') home();
+    const a = paneState.alert, c = paneState.case;
+    if (a && a.type === 'alert' && byId.has(a.id)) openAlert(byId.get(a.id), false, true);
+    else if (a && a.type === 'account') openAccount(a.id, false, true);
+    if (c && c.type === 'case' && lastCase && lastCase.key === c.id) renderCase(lastCase, false, true);
   }
-  $('detailBack').addEventListener('click', () => {
-    const v = trail.pop(); if (!v) return;
-    if (v.type === 'alert' && byId.has(v.id)) openAlert(byId.get(v.id), false);
-    else if (v.type === 'case') openCase(v.id, false);
-    else if (v.type === 'account') openAccount(v.id, false);
-    else home();
-  });
-  $('closeDetail').addEventListener('click', () => { trail.length = 0; home(); });
+  document.querySelectorAll('.detail2 .back').forEach(b => b.addEventListener('click', () => restore(trail.pop())));
+  document.querySelectorAll('.detail2 .close').forEach(b => b.addEventListener('click', () => {
+    trail.length = 0;
+    if (b.closest('#casePane')) caseHome(); else alertHome();
+  }));
 
-  function home() {
+  function alertHome() {
     const box = el('div', 'welcome');
-    const big = el('div', 'big'); big.append('Every payment, scored ', el('em', null, 'the moment'), ' it arrives.');
+    const big = el('div', 'big'); big.append('Every alert, with ', el('em', null, 'the evidence'), ' behind it.');
     box.append(big,
-      el('p', 'muted', 'Open an alert from the queue to see why it was flagged, the facts the model saw, and the case it belongs to. Escalate, dismiss or mark it reviewed, with a note; your decisions stay in this browser and can be exported.'));
+      el('p', 'muted', 'Pick an alert from the queue. Its payment, the accounts’ recent activity, the model’s reason codes and any matching hand-written rules are shown separately, so you can weigh each source. Escalate, dismiss or mark it reviewed, with a note; your decisions stay in this browser and can be exported.'));
     const tips = el('div', 'tips');
-    [['Explainable', 'Every alert lists the reasons that matched, each with its lift measured on the training days.'],
-      ['Grouped into cases', 'Alerts sharing an account within 3 days become one case, named by its shape, with a SAR-style summary.'],
-      ['Against the rules', 'A rule-engine actor checks the same payments against traditional rules, so you can compare live.']]
+    [['A signal, not a verdict', 'The score ranks how unusual a payment looks to the model. It never confirms laundering: that is your judgement.'],
+      ['Past activity only', 'Every feature uses payments from before this one: the past 24 hours or 7 days. Nothing after it is used.'],
+      ['Grouped into cases', 'Alerts sharing an account within 3 days become a case, with its money drawn as a network and a draft summary.']]
       .forEach(([t, p], i) => { const d = el('div', 'tip'), h = el('strong', null, t); h.dataset.n = `0${i + 1}`; d.append(h, el('p', null, p)); tips.append(d); });
     const keys = el('div', 'keys');
-    [['/', 'Look up an account'], ['space', 'Pause or resume'], ['j / k', 'Next or previous alert'], ['e · d · r', 'Escalate · dismiss · reviewed']]
+    [['1 – 4', 'Live monitor, Alerts, Cases, Results'], ['/', 'Look up an account'], ['space', 'Pause or resume'], ['j / k', 'Next or previous alert'], ['e · d · r', 'Escalate · dismiss · reviewed']]
       .forEach(([k, t]) => keys.append(el('kbd', null, k), el('span', null, t)));
     box.append(tips, el('div', 'section-title', 'Keyboard'), keys);
-    show({ type: 'home' }, 'Pick an alert to investigate', 'Investigation', [box], false);
+    show('alert', { type: 'home' }, 'Pick an alert to investigate', 'Investigation', [box], false);
+  }
+  function caseHome() {
+    const box = el('div', 'welcome');
+    const big = el('div', 'big'); big.append('Follow ', el('em', null, 'the money'), ' between accounts.');
+    box.append(big, el('p', 'muted', 'Pick a case from the list. Click an account in its network to trace the money into and out of it; click an arrow, or a point on the timeline, to pick out those payments. The table lists every payment in time order, with where the money went next.'));
+    show('case', { type: 'home' }, 'Pick a case to investigate', 'Case', [box], false);
   }
 
   function accountButton(acct) {
@@ -1063,8 +1694,22 @@
     b.title = 'Look up this account';
     return b;
   }
+  function evidence(src, title, note, children) {
+    const box = el('section', 'evidence'), head = el('header'), h = el('h3');
+    h.append(el('span', 'src', src), title);
+    head.append(h); if (note) head.append(el('span', 'note', note));
+    const body = el('div', 'body'); body.append(...children);
+    box.append(head, body);
+    return box;
+  }
+  function kv(rows) {
+    const dl = el('dl', 'kv');
+    rows.forEach(([k, v]) => { const dd = el('dd'); if (v instanceof Node) dd.append(v); else dd.textContent = v; dl.append(el('dt', null, k), dd); });
+    return dl;
+  }
 
-  function openAlert(a, remember = true) {
+  function openAlert(a, remember = true, stay = false) {
+    if (!stay && view !== 'alerts') setView('alerts');
     const parts = [];
     const hero = el('div', 'hero-amt');
     const amt = el('div'); amt.append(el('div', 'big', dollars.format(a.amountUsd)), el('div', 'muted small', `${a.format} · ${a.time} UTC`));
@@ -1077,21 +1722,26 @@
     gauge.append(el('div', 'section-title', 'Model score'), tr, gl);
     hero.append(amt, gauge);
     parts.push(hero);
+    const sig = el('p', 'signal');
+    sig.append(el('b', null, 'A signal for review. '), `The score is above the threshold, so the model ranks this payment among the most unusual it has seen. It does not establish that the payment is laundering.`);
+    parts.push(sig);
 
     const flow = el('div', 'flow');
     const from = el('div', 'acct'); from.append(el('div', 'k', 'Sender'), accountButton(a.sender));
     const to = el('div', 'acct to'); to.append(el('div', 'k', 'Receiver'), accountButton(a.receiver));
     const arr = el('div', 'arrow');
-    arr.innerHTML = '<svg viewBox="0 0 40 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h34M30 3l6 5-6 5"/></svg>';
+    arr.innerHTML = '<svg viewBox="0 0 40 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h34M30 3l6 5-6 5"/></svg>';
     arr.append(el('div', null, a.format));
     flow.append(from, arr, to);
     parts.push(flow);
 
-    if (labelled) parts.push(el('div', 'truth ' + (a.isLaundering ? 'real' : 'alarm'),
-      a.isLaundering ? `In IBM’s labels this really was laundering${a.scheme ? ' · ' + schemeName(a.scheme) : ''}` : 'In IBM’s labels this was a normal payment: a false alarm'));
+    // 1. The transaction itself
+    parts.push(evidence('Source 1', 'The transaction', 'as received', [kv([
+      ['Transaction', `#${a.txnId}`], ['Time', `${a.time} UTC`], ['Amount', `${dollars.format(a.amountUsd)} (converted to US dollars)`], ['Payment rail', a.format],
+      ['Sender', `${a.sender}${bankOf(a.sender) ? ` · bank ${bankOf(a.sender)}` : ''}`], ['Receiver', `${a.receiver}${bankOf(a.receiver) ? ` · bank ${bankOf(a.receiver)}` : ''}`]])]));
 
-    const why = el('div');
-    why.append(el('div', 'section-title', 'Why it was flagged'));
+    // 2. The model's reason codes
+    const why = [];
     if (a.reasons.length) {
       const ul = el('ul', 'reasons');
       const most = Math.max(...a.reasons.map(r => r.lift));
@@ -1100,36 +1750,62 @@
         const lift = el('div', 'lift'); lift.append(el('b', null, `${r.lift.toFixed(1)}×`), ' lift');
         const lb = el('div', 'lb'), fill = el('i'); fill.style.width = `${Math.max(4, 100 * Math.log1p(r.lift) / Math.log1p(most))}%`; lb.append(fill);
         li.append(el('div', 't', r.text), lift, lb);
-        li.title = `Among past payments like this, laundering was ${r.lift.toFixed(1)} times as common as usual.`;
+        li.title = `Among training-day payments matching this, laundering was ${r.lift.toFixed(1)} times as common as usual.`;
         ul.append(li);
       });
-      why.append(ul);
+      why.push(ul);
     } else {
-      why.append(el('p', 'muted', 'None of the reasons matched: the model flagged it from a combination of its features. Alerts without a reason were usually false alarms.'));
+      why.push(el('p', 'muted', 'No reason code matched: the model flagged it from a combination of its features. On the test days, alerts without a reason code were usually labelled normal.'));
     }
-    parts.push(why);
+    parts.push(evidence('Source 2', 'The model’s reason codes', 'rules/reasons.rules · lift measured on Sep 1–5', why));
+
+    // 3. Hand-written rules, independent of the model
+    const rulesBody = a.rules === null
+      ? [el('p', 'muted', 'Not available: this monitor doesn’t report rule matches per alert.')]
+      : a.rules.length
+        ? a.rules.map(r => el('div', 'rule-hit', r)).concat([el('p', 'muted small', `${a.rules.length} of the rules in rules/aml.rules match this payment. They are checked separately from the model, so they are independent evidence.`)])
+        : [el('p', 'muted', 'No hand-written rule matched. Only the model flagged this payment.')];
+    parts.push(evidence('Source 3', 'Matching rules', 'rules/aml.rules · independent of the model', rulesBody));
+
+    // 4. Account activity before the payment
+    const act = [el('p', 'muted small', 'Worked out only from payments before this one: the hours before it, back 24 hours or 7 days as shown (minutes before, for money last received). Nothing after this payment is used.')];
+    const table = (rows) => {
+      const t = el('table', 'facts'), body = el('tbody');
+      rows.forEach(([k, label, w, fmt]) => { const tr = el('tr'); tr.append(el('td', null, label), el('td', 'w', w), el('td', null, fmt(a.facts[k]))); body.append(tr); });
+      t.append(body); return t;
+    };
+    const behaviour = FACTS.slice(0, 5).filter(([k]) => k in a.facts), graph = FACTS.slice(5).filter(([k]) => k in a.facts);
+    if (behaviour.length) act.push(el('div', 'section-title', 'Behaviour'), table(behaviour));
+    if (graph.length) act.push(el('div', 'section-title', 'Network paths'), table(graph));
+    if (!behaviour.length && !graph.length) act.push(el('p', 'unknown', 'The monitor sent no account features for this alert.'));
+    const earlier = alerts.filter(x => x !== a && x.txnId < a.txnId && (x.sender === a.sender || x.receiver === a.sender || x.sender === a.receiver || x.receiver === a.receiver)).slice(0, 5);
+    act.push(el('div', 'section-title', 'Earlier alerts on these accounts'));
+    if (earlier.length) {
+      const wrap = el('div', 'tablewrap'), t = el('table', 'grid'), body = el('tbody');
+      earlier.forEach(x => { const tr = el('tr'); tr.append(el('td', null, x.time.slice(5)), el('td', 'mono', `${shortAccount(x.sender)} → ${shortAccount(x.receiver)}`), el('td', 'num', dollars.format(x.amountUsd)), el('td', 'num', x.score.toFixed(3))); tr.addEventListener('click', () => openAlert(x)); body.append(tr); });
+      t.append(body); wrap.append(t); act.push(wrap);
+    } else act.push(el('p', 'muted small', `None among the ${number.format(alerts.length)} alerts held in this page.`));
+    parts.push(evidence('Source 4', 'Account activity', 'behavioural and graph features', act));
+
+    // 5. The simulation's label, apart from the evidence
+    const lab = !labelled
+      ? [el('p', 'unknown', 'Unknown: this file has no laundering labels.')]
+      : [kv([['Label', a.isLaundering ? 'Laundering' : 'Normal payment (so this alert is a false alarm by the label)'],
+          ['Scheme', a.scheme ? schemeName(a.scheme) : el('span', 'unknown', a.isLaundering ? 'Unknown: not part of a listed laundering attempt' : 'None')]])];
+    parts.push(evidence('Answer key', 'The simulation’s label', 'known only in this replay · the model never sees it', lab));
 
     parts.push(triagePanel(a));
-
-    const rows = FACTS.filter(([k]) => k in a.facts);
-    if (rows.length) {
-      const box = el('div');
-      box.append(el('div', 'section-title', 'The facts the model saw'));
-      const table = el('table', 'facts'), body = el('tbody');
-      rows.forEach(([k, label, fmt]) => { const tr = el('tr'); tr.append(el('td', null, label), el('td', null, fmt(a.facts[k]))); body.append(tr); });
-      table.append(body); box.append(table); parts.push(box);
-    }
-    const actions = el('div'); actions.style.display = 'flex'; actions.style.gap = '8px'; actions.style.flexWrap = 'wrap';
+    const actions = el('div', 'case-actions');
     actions.append(button('Open its case →', 'primary', () => openCase(a.txnId)));
     parts.push(actions);
-    show({ type: 'alert', id: a.txnId }, `Alert #${a.txnId}`, `Alert · ${shortTime(a.time)}`, parts, remember);
+    show('alert', { type: 'alert', id: a.txnId }, `Alert #${a.txnId}`, `Alert · ${a.time} UTC`, parts, remember);
   }
 
   function triagePanel(a) {
     const box = el('div', 'triage');
     const t = triage[a.txnId] || {};
     const head = el('div'); head.style.display = 'flex'; head.style.justifyContent = 'space-between'; head.style.alignItems = 'center';
-    head.append(el('div', 'section-title', 'Your decision'), el('span', 'muted small', t.at ? `saved ${new Date(t.at).toLocaleTimeString()}` : 'not triaged yet'));
+    head.append(el('div', 'section-title', 'Your review'), el('span', 'muted small', t.at ? `saved ${new Date(t.at).toLocaleTimeString()}` : 'not reviewed yet'));
     head.firstChild.style.marginBottom = '0';
     const btns = el('div', 'btns');
     [['escalated', 'Escalate', 'e'], ['reviewed', 'Reviewed', 'r'], ['dismissed', 'Dismiss', 'd']].forEach(([s, label, key]) => {
@@ -1148,89 +1824,8 @@
     return box;
   }
 
-  function sarPanel(s) {
-    const box = el('section', 'sar');
-    const head = el('div'); head.style.display = 'flex'; head.style.justifyContent = 'space-between'; head.style.alignItems = 'center'; head.style.gap = '10px';
-    head.append(el('div', 'section-title', 'Suspicious activity summary'));
-    head.firstChild.style.marginBottom = '0';
-    const copy = button('Copy', 'ghost', () => {
-      navigator.clipboard.writeText(s.narrative).then(() => toast('Summary copied')).catch(() => toast('Couldn’t copy: select the text instead'));
-    });
-    head.append(copy);
-    const dl = el('dl');
-    const row = (k, v) => dl.append(el('dt', null, k), el('dd', null, v));
-    row('Accounts', `${s.accounts}, at ${s.banks} bank${s.banks === 1 ? '' : 's'}`);
-    row('Payments', `${s.payments}, ${dollars.format(s.totalUsd)} in all`);
-    row('Dates', s.first === s.last ? s.first : `${s.first} to ${s.last}`);
-    row('Formats', s.formats.map(f => `${f.format} ${f.count}`).join(', '));
-    row('Reasons', s.reasons.length ? s.reasons.map(r => `${r.text} (${r.count})`).join('; ') : 'None matched');
-    box.append(head, dl, el('p', 'narrative', s.narrative));
-    return box;
-  }
-
-  function downloadSar(c) {
-    const s = c.sar, line = '-'.repeat(72);
-    const rows = c.payments.map(p => `${p.time}  ${p.sender.padEnd(18)} -> ${p.receiver.padEnd(18)} ${dollars.format(p.amountUsd).padStart(12)}  ${p.format.padEnd(12)} score ${p.score.toFixed(3)}`);
-    const notes = c.payments.filter(p => triage[p.txnId] && triage[p.txnId].note).map(p => `  ${p.txnId}: ${triage[p.txnId].note.replace(/\s+/g, ' ')}`);
-    const text = [`SUSPICIOUS ACTIVITY SUMMARY (draft)`, line, `Case: ${schemeName(c.scheme)}, ${c.why}`, `Source: ${sourceName(source)}`,
-      `Accounts: ${s.accounts}, at ${s.banks} bank${s.banks === 1 ? '' : 's'}`, `Payments: ${s.payments}, ${dollars.format(s.totalUsd)} in all`,
-      `Dates: ${s.first === s.last ? s.first : `${s.first} to ${s.last}`}`, `Formats: ${s.formats.map(f => `${f.format} ${f.count}`).join(', ')}`,
-      `Reasons: ${s.reasons.length ? s.reasons.map(r => `${r.text} (${r.count})`).join('; ') : 'none matched'}`, '', 'Narrative', line, s.narrative, '',
-      'Payments', line, ...rows, ...(notes.length ? ['', 'Analyst notes', line, ...notes] : []), '', `Drafted by the AML monitor on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC. Review before filing.`].join('\n');
-    const link = el('a'); link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-    link.download = `sar-case-${c.key}.txt`; link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    toast('SAR draft downloaded');
-  }
-  let lastCase = null;
-  function openCase(key, remember = true) {
-    fetch(`/case?key=${key}`).then(r => r.ok ? r.json() : Promise.reject(r)).then(c => { lastCase = c; renderCase(c, remember); })
-      .catch(() => show({ type: 'case', id: key }, 'Case not found', 'Case', [el('p', 'muted', 'That case isn’t in the monitor any more: cases end when the monitor stops or a new file starts.')], remember));
-  }
-  function renderCase(c, remember = true) {
-    const info = SCHEMES[c.scheme];
-    const real = c.payments.filter(p => p.real).length;
-    const total = c.payments.reduce((s, p) => s + (p.amountUsd || 0), 0);
-    const parts = [];
-    const stats = el('div', 'stats3');
-    [[number.format(c.payments.length), 'alerts'], [dollars.format(total), 'moved'], [labelled ? pct(real, c.payments.length, 0) : '–', 'real laundering']]
-      .forEach(([v, l]) => { const s = el('div', 'stat'); s.append(el('div', 'v', v), el('div', 'l', l)); stats.append(s); });
-    const acts = el('div', 'case-actions');
-    const open = c.payments.filter(p => !(triage[p.txnId] && triage[p.txnId].status === 'escalated'));
-    const esc = button(open.length ? `Escalate all ${c.payments.length} alerts` : 'Whole case escalated', 'primary', () => {
-      const at = new Date().toISOString();
-      c.payments.forEach(p => { const t = triage[p.txnId] || {}; t.status = 'escalated'; t.at = at; triage[p.txnId] = t; });
-      saveTriage(); toast(`Case escalated: ${c.payments.length} alerts`); updateTriageCounts(); renderAlerts(); renderCase(c, false);
-    });
-    esc.disabled = !open.length;
-    acts.append(esc, button('Download SAR (.txt)', null, () => downloadSar(c)));
-    parts.push(stats, acts, sarPanel(c.sar));
-    const net = el('div');
-    net.append(el('div', 'section-title', 'Where the money went'),
-      el('p', 'muted small', `${info ? info.name + ': ' + info.text + ' ' : ''}Here, ${c.why}. Circles are accounts (click one to look it up); thicker arrows carried more money.`));
-    net.lastChild.style.marginBottom = '8px';
-    net.append(drawNetwork(c.payments));
-    parts.push(net);
-    const wrap = el('div', 'tablewrap'), table = el('table', 'grid'), head = el('thead'), hr = el('tr');
-    ['Time', 'From', 'To', 'Amount', 'Score', 'Label'].forEach((h, i) => hr.append(el('th', i >= 3 && i <= 4 ? 'num' : null, h)));
-    head.append(hr);
-    const body = el('tbody');
-    c.payments.forEach(p => {
-      const tr = el('tr');
-      tr.append(el('td', null, shortTime(p.time)), el('td', 'mono', shortAccount(p.sender)), el('td', 'mono', shortAccount(p.receiver)),
-        el('td', 'num', dollars.format(p.amountUsd)), el('td', 'num', p.score.toFixed(3)),
-        labelled ? el('td', null, p.real ? 'Laundering' : 'False alarm') : el('td', 'muted', '–'));
-      if (labelled) tr.lastChild.style.color = p.real ? css('--real') : css('--muted');
-      tr.addEventListener('click', () => { const a = byId.get(p.txnId); if (a) openAlert(a); else toast('That alert has left the queue'); });
-      body.append(tr);
-    });
-    table.append(head, body); wrap.append(table);
-    const pt = el('div'); pt.append(el('div', 'section-title', 'Its payments'), wrap);
-    parts.push(pt);
-    show({ type: 'case', id: c.key }, `${schemeName(c.scheme)} case`, `Case · ${c.payments.length} alert${c.payments.length > 1 ? 's' : ''}`, parts, remember);
-  }
-
-  function openAccount(acct, remember = true) {
+  function openAccount(acct, remember = true, stay = false) {
+    if (!stay && view !== 'alerts') setView('alerts');
     const touched = alerts.filter(a => a.sender === acct || a.receiver === acct);
     const sent = touched.filter(a => a.sender === acct), got = touched.filter(a => a.receiver === acct);
     const real = touched.filter(a => a.isLaundering).length;
@@ -1241,10 +1836,10 @@
       [dollars.format(got.reduce((s, a) => s + (a.amountUsd || 0), 0)), `received in ${got.length}`]]
       .forEach(([v, l]) => { const s = el('div', 'stat'); s.append(el('div', 'v', v), el('div', 'l', l)); stats.append(s); });
     parts.push(stats);
-    if (bankOf(acct)) parts.push(el('p', 'muted small', `Bank ${bankOf(acct)} · account ${acct.split('|').pop()}${labelled && touched.length ? ` · ${pct(real, touched.length, 0)} of its alerts were real laundering` : ''}`));
+    if (bankOf(acct)) parts.push(el('p', 'muted small', `Bank ${bankOf(acct)} · account ${acct.split('|').pop()}${labelled && touched.length ? ` · ${pct(real, touched.length, 0)} of its alerts are labelled laundering` : ''}`));
     if (touched.length) {
       const counterparts = touched.map(a => ({ ...a, real: a.isLaundering }));
-      const net = el('div'); net.append(el('div', 'section-title', 'Its alerted payments'), drawNetwork(counterparts, acct));
+      const net = el('div'); net.append(el('div', 'section-title', 'Its alerted payments'), drawNetwork(counterparts, acct).box);
       parts.push(net);
       const wrap = el('div', 'tablewrap'), table = el('table', 'grid'), head = el('thead'), hr = el('tr');
       ['Time', 'Direction', 'Counterparty', 'Amount', 'Score', 'Status'].forEach((h, i) => hr.append(el('th', i >= 3 && i <= 4 ? 'num' : null, h)));
@@ -1253,7 +1848,7 @@
       touched.forEach(a => {
         const tr = el('tr');
         const out = a.sender === acct;
-        tr.append(el('td', null, shortTime(a.time)), el('td', null, out ? 'Sent' : 'Received'), el('td', 'mono', shortAccount(out ? a.receiver : a.sender)),
+        tr.append(el('td', null, a.time.slice(5)), el('td', null, out ? 'Sent' : 'Received'), el('td', 'mono', shortAccount(out ? a.receiver : a.sender)),
           el('td', 'num', dollars.format(a.amountUsd)), el('td', 'num', a.score.toFixed(3)), el('td', null, statusOf(a)));
         tr.addEventListener('click', () => openAlert(a));
         body.append(tr);
@@ -1263,13 +1858,13 @@
       parts.push(t);
       parts.push(button('Open its case →', 'primary', () => openCase(touched[0].txnId)));
     } else {
-      parts.push(el('p', 'muted', `None of the last ${number.format(alerts.length)} alerts touch this account.`));
+      parts.push(el('p', 'muted', `None of the ${number.format(alerts.length)} alerts held in this page touch this account.`));
     }
-    show({ type: 'account', id: acct }, shortAccount(acct), `Account · ${acct}`, parts, remember);
+    show('alert', { type: 'account', id: acct }, shortAccount(acct), `Account · ${acct}`, parts, remember);
   }
 
   // Account lookup: the box filters the queue as you type, and Enter opens the account
-  $('q').addEventListener('input', () => { query = $('q').value.trim().toLowerCase(); renderAlerts(); });
+  $('q').addEventListener('input', () => { query = $('q').value.trim().toLowerCase(); if (view !== 'alerts' && query) setView('alerts'); else renderAlerts(); });
   $('q').addEventListener('keydown', e => {
     if (e.key === 'Enter') {
       const q = query; if (!q) return;
@@ -1278,27 +1873,6 @@
       if (exact) openAccount(exact); else toast('No alerted account matches');
     } else if (e.key === 'Escape') { $('q').value = ''; query = ''; renderAlerts(); $('q').blur(); }
   });
-
-  // ---------- Cases ----------
-  function showCases(data) {
-    $('casesTotal').textContent = data.total ? `${number.format(data.total)} so far · largest first` : 'None yet';
-    const list = $('cases');
-    list.replaceChildren(...data.cases.slice(0, 15).map(c => {
-      const li = el('li'), b = el('button', 'row' + (!labelled ? ' unlabelled' : c.real ? '' : ' alarm'));
-      b.type = 'button';
-      const row = el('div', 'case-row'), text = el('div');
-      text.style.minWidth = '0';
-      text.append(el('div', 'name', schemeName(c.scheme)), el('div', 'why', c.why));
-      const mini = el('div', 'mini'); mini.append(el('b', null, `${c.alerts} alert${c.alerts > 1 ? 's' : ''}`), labelled ? `${pct(c.real, c.alerts, 0)} real` : shortTime(c.first));
-      row.append(shapeDrawing(c.scheme, schemeName(c.scheme), labelled && c.real > 0), text, mini);
-      b.append(row);
-      b.addEventListener('click', () => openCase(c.key));
-      li.append(b);
-      return li;
-    }));
-    list.hidden = !data.cases.length;
-    $('noCases').hidden = !!data.cases.length;
-  }
 
   // ---------- The model against the rules, from the rule-engine actor ----------
   function showRules(r) {
@@ -1334,26 +1908,6 @@
     box.replaceChildren(...kids);
   }
 
-  // ---------- Schemes caught ----------
-  const schemeCounts = new Map();
-  function renderMix() {
-    const box = $('mix');
-    if (!labelled) { box.replaceChildren(el('p', 'muted small', 'This file has no labels, so the schemes aren’t known.')); return; }
-    const entries = [...schemeCounts.entries()].sort((a, b) => b[1] - a[1]);
-    const total = entries.reduce((s, e) => s + e[1], 0);
-    $('mixSub').textContent = total ? `${number.format(total)} real alerts` : 'from the labels';
-    if (!total) { box.replaceChildren(el('p', 'muted small', 'The scheme of each real laundering alert, from IBM’s labels, appears here.')); return; }
-    const most = entries[0][1];
-    box.replaceChildren(...entries.map(([k, n]) => {
-      const row = el('div', 'bar-row');
-      const label = el('div', 'bl'), num = el('span', 'num'); num.append(el('b', null, number.format(n)), ` · ${pct(n, total, 0)}`);
-      label.append(el('span', 'name', k ? schemeName(k) : 'Not in a listed attempt'), num);
-      const track = el('div', 'track'), fill = el('div', 'fill'); fill.style.width = `${100 * n / most}%`; fill.style.background = css('--real'); fill.style.opacity = k ? 0.85 : 0.4;
-      track.append(fill); row.append(label, track);
-      return row;
-    }));
-  }
-
   // ---------- Totals, status and controls ----------
   let threshold = 0.943, defaultThreshold = 0.943, paused = false, stopped = false, controlsReady = false, firstMinute = 0;
   const hist = { speed: [], alerts: [], precision: [], recall: [], micros: [] };
@@ -1372,12 +1926,12 @@
   }
   function showTotals(s) {
     threshold = s.threshold; defaultThreshold = s.defaultThreshold; paused = s.paused;
-    if (s.source && s.source !== source) { source = s.source; loadTriage(); $('sourceLabel').textContent = `Live monitor · ${sourceName(source)}`; }
+    if (s.source && s.source !== source) { source = s.source; loadTriage(); showSource(source); }
     if (labelled !== s.labelled) {
       labelled = s.labelled;
       document.querySelectorAll('#truthSeg button').forEach(b => { b.disabled = !labelled && b.dataset.truth !== 'all'; });
       if (!labelled && truth !== 'all') { truth = 'all'; document.querySelectorAll('#truthSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.truth === 'all'))); }
-      renderAlerts(); renderMix();
+      renderAlerts(); showSource(source);
     }
     if (!controlsReady) { $('speed').value = s.rate; $('threshold').value = s.threshold; controlsReady = true; }
     if (s.minute && !firstMinute) firstMinute = s.minute;
@@ -1634,31 +2188,288 @@
   let proofQueued = false;
   function queueProof() { if (!proofQueued) { proofQueued = true; setTimeout(() => { proofQueued = false; renderProof(); renderPipe(); }, 500); } }
 
+  // ---------- Results: what was measured, from docs/decisions.md; nothing here is estimated ----------
+  const HI = 'IBM HI-Small · simulated';
+  const SPLIT = 'Train Sep 1–5 · choose Sep 6 · test Sep 7–10';
+  const ctip = (() => { const t = el('div', 'ctip'); t.setAttribute('role', 'tooltip'); document.body.append(t); return t; })();
+  function tipOn(node, text) {
+    node.addEventListener('mousemove', e => { ctip.textContent = text; ctip.style.left = `${Math.min(innerWidth - 290, e.clientX + 14)}px`; ctip.style.top = `${e.clientY + 14}px`; ctip.classList.add('show'); });
+    node.addEventListener('mouseleave', () => ctip.classList.remove('show'));
+  }
+  const chips = list => { const d = el('div', 'chipline'); list.forEach(([cls, t]) => d.append(el('span', 'ds ' + cls, t))); return d; };
+
+  /**
+   * Horizontal bars, one series: label, value and a note per row. kind 'model' is the project's model (brass),
+   * anything else a baseline (neutral). A target is a dashed line with its own label; `cap` marks the most any model
+   * could reach. With log, the axis is logarithmic (for multiples).
+   */
+  function hbars(rows, o) {
+    const W = 620, L = o.labelWidth || 210, R = 70, rowH = 30, top = o.target ? 26 : 10, H = top + rows.length * rowH + 22;
+    const lo = o.log ? Math.log10(o.min || 1) : (o.min || 0), hi = o.log ? Math.log10(o.max) : o.max;
+    const x = v => L + (o.log ? (Math.log10(Math.max(v, o.min || 1)) - lo) : v - lo) / (hi - lo) * (W - L - R);
+    const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': o.title });
+    const text = (attrs, t, color = css('--ink-2')) => { const n = svg('text', { 'font-size': 12, fill: color, 'font-family': css('--sans'), ...attrs }); n.textContent = t; root.append(n); return n; };
+    // Grid and axis
+    (o.ticks || []).forEach(v => {
+      const px = x(v);
+      root.append(svg('line', { x1: px, y1: top - 4, x2: px, y2: H - 18, stroke: css('--rule'), 'stroke-width': 1 }));
+      text({ x: px, y: H - 4, 'text-anchor': 'middle', 'font-size': 10.5, 'font-family': css('--mono') }, o.tickFmt ? o.tickFmt(v) : String(v), css('--muted'));
+    });
+    rows.forEach((r, i) => {
+      const y = top + i * rowH, bh = 12, by = y + (rowH - bh) / 2;
+      text({ x: L - 10, y: by + 10, 'text-anchor': 'end' }, r.label, r.kind === 'model' ? css('--ink') : css('--ink-2')).setAttribute('font-weight', r.kind === 'model' ? 600 : 400);
+      if (r.value === null) {
+        text({ x: L + 4, y: by + 10, 'font-style': 'italic', 'font-size': 11.5 }, 'not recorded', css('--muted'));
+        return;
+      }
+      const x0 = x(o.min || (o.log ? 1 : 0)), w = Math.max(2, x(r.value) - x0);
+      const fill = r.kind === 'model' ? css('--accent') : r.kind === 'alt' ? css('--ink-2') : css('--bar');
+      const mark = svg('rect', { class: 'mark', x: x0, y: by, width: w, height: bh, rx: 2, fill, opacity: r.kind === 'alt' ? 0.55 : 1 });
+      root.append(mark);
+      if (r.cap) {
+        const cx = x(r.cap);
+        root.append(svg('line', { x1: cx, y1: by - 4, x2: cx, y2: by + bh + 4, stroke: css('--ink-2'), 'stroke-width': 2 }));
+      }
+      text({ x: Math.max(x0 + w, r.cap ? x(r.cap) : 0) + 7, y: by + 10, 'font-family': css('--mono'), 'font-size': 11.5 }, r.text || (o.fmt ? o.fmt(r.value) : String(r.value)), css('--ink'));
+      const hit = svg('rect', { class: 'hit', x: 0, y, width: W, height: rowH });
+      tipOn(hit, `${r.label}: ${r.text || (o.fmt ? o.fmt(r.value) : r.value)}${r.cap ? ` · the most any model could reach: ${o.fmt ? o.fmt(r.cap) : r.cap}` : ''}${r.note ? ` · ${r.note}` : ''}`);
+      root.append(hit);
+    });
+    if (o.target) {
+      const tx = x(o.target);
+      root.append(svg('line', { x1: tx, y1: top - 6, x2: tx, y2: H - 18, stroke: css('--accent-ink'), 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }));
+      text({ x: tx, y: 12, 'text-anchor': tx > W - 160 ? 'end' : 'middle', 'font-size': 10.5, 'font-family': css('--mono') }, `target ${o.targetLabel}`, css('--accent-ink'));
+    }
+    const box = el('div', 'rchart'); box.append(root);
+    // The same numbers as a table, for screen readers and anyone who prefers one
+    const det = el('details', 'tableview'), sum = el('summary', null, 'Table view'), t = el('table'), tb = el('tbody');
+    const h = el('tr'); [o.labelHead || 'Measure', o.valueHead || 'Value', 'Note'].forEach(s => h.append(el('th', null, s))); tb.append(h);
+    rows.forEach(r => { const tr = el('tr'); tr.append(el('td', null, r.label), el('td', null, r.value === null ? 'not recorded' : (r.text || (o.fmt ? o.fmt(r.value) : r.value))), el('td', null, [r.note, r.cap ? `max possible ${o.fmt ? o.fmt(r.cap) : r.cap}` : ''].filter(Boolean).join('; '))); tb.append(tr); });
+    if (o.target) { const tr = el('tr'); tr.append(el('td', null, 'Proposal target'), el('td', null, o.targetLabel), el('td', null, '')); tb.append(tr); }
+    t.append(tb); det.append(sum, t);
+    return [box, det];
+  }
+  function rcard(title, cls, chipList, body, source) {
+    const c = el('section', 'card' + (cls ? ' ' + cls : ''));
+    const head = el('div', 'card-head'); head.append(el('h2', null, title), chips(chipList));
+    c.append(head, ...body);
+    if (source) { const s = el('div', 'src-note'); s.innerHTML = source; c.append(s); }
+    return c;
+  }
+  function bignum(v, unit, label, t) {
+    const d = el('div', 'stat'), vv = el('div', 'v', v);
+    if (unit) vv.append(el('small', null, unit));
+    d.append(vv, el('div', 'l', label)); if (t) d.append(el('div', 't', t));
+    return d;
+  }
+  const P = v => `${v.toFixed(1)}%`;
+
+  let resultsDrawn = false;
+  function renderResults(force = false) {
+    if (resultsDrawn && !force) return;
+    resultsDrawn = true;
+    const out = [];
+    const band = (h, p, cs) => { const b = el('div', 'dsband'); b.append(el('h2', null, h), chips(cs), el('p', null, p)); out.push(b); };
+
+    // ===== IBM HI-Small =====
+    band('IBM HI-Small: simulated bank payments', '5,078,345 payments in 15 currencies, 0.1% labelled laundering, 3,209 of them with their scheme. Simulated: no real customers. All results below are on the test days, Sep 7–10, which no model saw while being trained or chosen.',
+      [['', HI], ['', SPLIT]]);
+
+    out.push(rcard('Precision at a daily alert budget', '', [['', HI], ['', 'Test Sep 7–10'], ['measured', 'Measured']], [
+      ...hbars([
+        { label: 'Top 25 alerts a day', value: 93.0, kind: 'model', note: 'second run on a laptop: 95%' },
+        { label: 'Top 100 alerts a day', value: 84.5, kind: 'model', note: 'second run: 76.3%; 82–87% on each test day' },
+        { label: 'Top 250 alerts a day', value: 47.7, kind: 'model', note: 'second run: not recorded' },
+        { label: 'Best single rule', value: 7.35, text: '7.35%', kind: 'base', note: 'passed on within an hour, by ACH, to a new payee' }
+      ], { title: 'Precision of the model’s top alerts per day', max: 100, ticks: [0, 25, 50, 75, 100], tickFmt: v => `${v}%`, fmt: P, target: 10, targetLabel: '≥ 10% of top 100', valueHead: 'Precision' })
+    ], '<b>Sources:</b> decisions 22, 26, 33 and the README’s second run (Dec 2026). Spark sampling varies by machine, so a re-run gave 95% at 25 a day and 76.3% at 100 a day.'));
+
+    out.push(rcard('Ranking quality: PR-AUC', '', [['', HI], ['', 'Test Sep 7–10'], ['measured', 'Measured'], ['missing', 'PR curve not recorded']], [
+      ...hbars([
+        { label: 'Stage 1 model (run reported)', value: 0.269, kind: 'model' },
+        { label: 'Stage 1 model (second run)', value: 0.253, kind: 'model' },
+        { label: 'Logistic regression (second run)', value: 0.098, kind: 'base' },
+        { label: 'Random guessing', value: 0.001, kind: 'base' }
+      ], { title: 'Area under the precision–recall curve', max: 0.3, ticks: [0, 0.1, 0.2, 0.3], fmt: v => v.toFixed(3), target: 0.1225, targetLabel: '+25% over LR', valueHead: 'PR-AUC' }),
+      (() => { const p = el('p', 'muted small'); p.style.padding = '0 16px 10px'; p.textContent = 'The batch programs report the area under the curve, not its points, so the curve itself isn’t drawn. Per test day, PR-AUC ranged 0.23–0.37 (each day’s value not recorded). Including the Sep 11–18 tail would lift it to 0.391, which is why the tail is always reported apart.'; return p; })()
+    ], '<b>Sources:</b> decisions 22, 33 and the README acceptance table (0.253 against 0.098 is the same run: 158% higher, target 25%).'));
+
+    out.push(rcard('Model against rules, at the same number of alerts', 'full', [['', HI], ['', 'Test Sep 7–10'], ['measured', 'Measured'], ['target', 'Target 2×']], [
+      ...hbars([
+        { label: 'Just under $10,000, to a new payee', value: 12.14, kind: 'model' },
+        { label: 'Passed on within an hour, by ACH', value: 5.10, kind: 'model' },
+        { label: 'Loop or go-between (network shape)', value: 3.08, kind: 'model' },
+        { label: 'New payee, receiver sent nothing in 24 h', value: 1.68, kind: 'model', cap: 1.92, note: 'the rule already catches 52.0%, so 2× is impossible' },
+        { label: 'New payee, over $5,000', value: 1.48, kind: 'model', cap: 2.14, note: 'model 69.0% against the rule’s 46.7%; 2× needs 93.4%' },
+        { label: 'All five rules together', value: 1.17, kind: 'model', cap: 1.33, note: '2× is impossible' }
+      ], { title: 'How many times as much laundering the model catches as each rule, at that rule’s alert count', log: true, min: 1, max: 14, ticks: [1, 2, 5, 10], tickFmt: v => `${v}×`, fmt: v => `${v.toFixed(2)}×`, target: 2, targetLabel: '2×', labelWidth: 250, labelHead: 'Rule', valueHead: 'Model recall ÷ rule recall' }),
+      (() => { const p = el('p', 'muted small'); p.style.padding = '0 16px 10px'; p.textContent = 'Log scale. The short bar across a row marks the most any model could reach, since recall can’t pass 100%. Met for 3 of the 4 rules where 2× is possible. Measured as analyst time instead, at 20 minutes an alert, the model needs 64–96% fewer hours than each rule to find the same laundering (target: 30% fewer).'; return p; })()
+    ], '<b>Sources:</b> decisions 42, 54, 56 and 57. Comparing at equal alert volume (decision 21) keeps a rule that raises more alerts from looking better just for that.'));
+
+    // Per-scheme
+    const schemeRows = ['FAN-OUT', 'FAN-IN', 'CYCLE', 'SCATTER-GATHER', 'GATHER-SCATTER', 'STACK', 'BIPARTITE', 'RANDOM'].map(k => ({
+      label: schemeName(k), value: k === 'SCATTER-GATHER' ? 0.571 : k === 'RANDOM' ? 0.161 : null, kind: 'model', note: k === 'SCATTER-GATHER' ? 'best' : k === 'RANDOM' ? 'worst' : ''
+    }));
+    out.push(rcard('Naming the scheme', '', [['', HI + ' · listed schemes'], ['', 'Test Sep 7–10'], ['measured', 'Measured']], [
+      ...hbars([
+        { label: 'From a case’s shape (IBM attempts as cases)', value: 0.938, kind: 'model', note: 'accuracy 94.4%' },
+        { label: 'Stage 2 model, one payment at a time', value: 0.315, kind: 'model', note: 'accuracy 34.5%' },
+        { label: 'Always the commonest scheme', value: 0.04, kind: 'base', text: '≈0.04', note: 'accuracy 19.6%' }
+      ], { title: 'Macro F1 for naming the scheme', max: 1, ticks: [0, 0.25, 0.5, 0.75, 1], fmt: v => v.toFixed(3), target: 0.24, targetLabel: 'baseline + 0.2', labelWidth: 270, valueHead: 'Macro F1' }),
+      el('div', 'section-title', 'Stage 2 F1 by scheme'),
+      ...hbars(schemeRows, { title: 'Stage 2 F1 by scheme; only the best and worst were recorded', max: 1, ticks: [0, 0.5, 1], fmt: v => v.toFixed(3), labelWidth: 150, labelHead: 'Scheme', valueHead: 'F1' })
+    ], '<b>Sources:</b> decisions 29 and 30. Only the best and worst schemes’ F1 were recorded for Stage 2; the others are left blank rather than guessed. With cases grouped by shared accounts within 3 days (as the monitor does), the shape names 53.5% of payments correctly (decision 31).'));
+
+    const conf = el('div', 'card-body');
+    const ct = el('table', 'targets'), ch = el('tr');
+    ['IBM’s scheme', 'Taken for', 'Payments', 'Share'].forEach(t => ch.append(el('th', null, t)));
+    const cb = el('tbody');
+    [['Fan-in', 'Gather-scatter', 61, 117, 'its first half is a fan-in'], ['Fan-out', 'Scatter-gather', 46, 129, 'its first half is a fan-out'], ['Stack', 'Bipartite', 78, 234, '']]
+      .forEach(([a, b, n, d, why]) => { const tr = el('tr'); tr.append(el('td', null, a), el('td', null, b + (why ? ` (${why})` : '')), el('td', 'm', `${n} of ${d}`), el('td', null, `${(100 * n / d).toFixed(0)}%`)); cb.append(tr); });
+    const thead = el('thead'); thead.append(ch); ct.append(thead, cb);
+    conf.append(ct, (() => { const p = el('p', 'muted small'); p.style.marginTop = '10px'; p.textContent = 'The full 8 × 8 confusion matrix was not recorded; these are the three confusions written down, which show why single payments are hard to name: a scheme belongs to a group of payments.'; return p; })());
+    out.push(rcard('Stage 2 confusions', '', [['', HI + ' · listed schemes'], ['', 'Test Sep 7–10'], ['measured', 'Measured'], ['missing', 'Full matrix not recorded']], [conf], '<b>Source:</b> decision 29.'));
+
+    const live = el('div', 'bignums');
+    live.append(bignum('2.8', 'µs', 'median decision', '4.2 µs at the 99th percentile · target under 50 ms'),
+      bignum('150,535', '/s', 'payments replayed', '137,924 a second with the rule-engine actor'),
+      bignum('83', 'a day', 'live alerts', '335 over 4 days, 88.7% labelled laundering'),
+      bignum('89', '', 'cases formed', 'largest: a cycle of 21 alerts'),
+      bignum('54.9', 'µs', 'SAR draft, 95th pct.', 'target under 2 s'),
+      bignum('7.8', 'µs', 'decision with live features', 'an uploaded LI-Small file'));
+    out.push(rcard('Live monitor', '', [['', HI], ['', 'Replay of test Sep 7–10'], ['measured', 'Measured'], ['target', 'Targets 50 ms · 2 s']], [live],
+      '<b>Sources:</b> decisions 39, 44, 45 and 48. The figures on the Live monitor page are this run’s own, measured as it replays.'));
+
+    out.push(rcard('Across datasets and rails', '', [['', 'IBM LI-Small · simulated'], ['', 'Score Sep 6–10, no retraining'], ['measured', 'Measured']], [
+      ...hbars([
+        { label: 'HI-Small model on LI-Small', value: 44.0, kind: 'model', note: 'PR-AUC 0.036 (random: 0.0006)' },
+        { label: 'Model trained on LI-Small itself', value: 39.2, kind: 'alt', note: 'PR-AUC 0.029' }
+      ], { title: 'Precision of the top 25 alerts a day on LI-Small', max: 100, ticks: [0, 50, 100], tickFmt: v => `${v}%`, fmt: P, labelWidth: 230, valueHead: 'Precision, top 25 a day' }),
+      el('div', 'section-title', 'HI-Small test days, by rail: recall at 100 alerts a day'),
+      ...hbars([
+        { label: 'Bank payments (1,970)', value: 17.2, kind: 'model' },
+        { label: 'Bitcoin payments (22)', value: 0, kind: 'model', text: '0 of 22', note: 'a blind spot: Bitcoin laundering is rare in this data' }
+      ], { title: 'Recall by payment rail', max: 25, ticks: [0, 10, 20], tickFmt: v => `${v}%`, fmt: P, labelWidth: 230, valueHead: 'Recall' })
+    ], '<b>Sources:</b> decisions 35, 37 and 52.'));
+
+    // ===== Elliptic =====
+    band('Elliptic: real Bitcoin transactions', '203,769 real transactions with licit or illicit labels only: there are no laundering-scheme labels, so no per-scheme result exists for this data, and it is never mixed with IBM’s. Models learn from time steps 1–34 and are tested on 35–49 (chosen on 30–34 after learning from 1–29).',
+      [['', 'Elliptic · real Bitcoin'], ['', 'Train steps 1–34 · test 35–49']]);
+
+    out.push(rcard('Illicit F1, against the published paper', '', [['', 'Elliptic · real'], ['', 'Test steps 35–49'], ['measured', 'Measured']], [
+      ...hbars([
+        { label: 'Ours: random forest, all features', value: 0.825, kind: 'model', note: 'precision 96.2%, recall 72.2%' },
+        { label: 'Weber et al. 2019, all features', value: 0.788, kind: 'base' },
+        { label: 'Ours: local features only', value: 0.792, kind: 'model' },
+        { label: 'Weber et al. 2019, local only', value: 0.694, kind: 'base' }
+      ], { title: 'Illicit-class F1 on Elliptic', max: 1, ticks: [0, 0.5, 1], fmt: v => v.toFixed(3), labelWidth: 240, valueHead: 'Illicit F1' }),
+      (() => { const p = el('p', 'muted small'); p.style.padding = '0 16px 10px'; p.textContent = 'After the dark market shut down at step 43, F1 falls from 0.912 to 0.032, as the paper found: a model trained on the past fails when behaviour changes.'; return p; })()
+    ], '<b>Source:</b> decision 36.'));
+
+    out.push(rcard('What neighbour features add', '', [['', 'Elliptic · real'], ['', 'Test steps 35–49'], ['measured', 'Measured'], ['target', 'Target revised']], [
+      ...hbars([
+        { label: 'Local features', value: 0.780, kind: 'base' },
+        { label: '+ our graph features (edge list only)', value: 0.792, kind: 'model' },
+        { label: '+ Elliptic’s own neighbour features', value: 0.791, kind: 'alt' },
+        { label: '+ both', value: 0.791, kind: 'alt' }
+      ], { title: 'PR-AUC on Elliptic by feature set', min: 0.7, max: 0.82, ticks: [0.7, 0.75, 0.8], fmt: v => v.toFixed(3), labelWidth: 250, valueHead: 'PR-AUC' }),
+      (() => { const p = el('p', 'muted small'); p.style.padding = '0 16px 10px'; p.textContent = 'Axis starts at 0.70 to show the small differences. Ours recover 111% of what Elliptic’s own neighbour features add. The original target, +10% PR-AUC, was out of reach: all neighbour information together adds about 1.4% on this data, so the target was revised openly (decision 56).'; return p; })()
+    ], '<b>Sources:</b> decisions 55 and 56.'));
+
+    // ===== Targets =====
+    band('The proposal’s targets', 'Each target the proposal set, beside what was measured. Two were revised after measurement showed the originals impossible on this data; the original is named in the row.', [['target', 'Proposal targets'], ['measured', 'Measured']]);
+    const tt = el('table', 'targets'), th = el('thead'), hr = el('tr');
+    ['Criterion', 'Target', 'Measured', 'Dataset', 'Status'].forEach(t => hr.append(el('th', null, t)));
+    th.append(hr);
+    const tb = el('tbody');
+    [['Live-monitor latency', '95% within 50 ms', '4.2 µs at the 99th percentile', 'HI-Small replay', 'met'],
+      ['Alert precision', '≥ 10% of top 100 a day', '84.5%', 'HI-Small test', 'met'],
+      ['Model against rules', '2× at equal volume, where possible (revised; was 2× everywhere)', '3.08×, 5.10×, 12.14×; 1.48× against “new payee, over $5,000”', 'HI-Small test', 'short'],
+      ['Analyst workload', '≥ 30% fewer hours than rules', '64–96% fewer', 'HI-Small test', 'met'],
+      ['Stage 1 ranking', 'PR-AUC ≥ 25% over logistic regression', '0.253 against 0.098 (+158%)', 'HI-Small test', 'met'],
+      ['Scheme classification', 'macro F1 ≥ baseline + 0.2', '0.315 (≈0.04 baseline); 0.938 from case shapes', 'HI-Small test', 'met'],
+      ['Case reports', '95% within 2 s', '54.9 µs at the 95th percentile', 'HI-Small replay', 'met'],
+      ['Real-data check', 'graph features capture Elliptic’s neighbour signal (revised; was +10% PR-AUC)', '111% of it (0.792 against 0.791)', 'Elliptic', 'met'],
+      ['Batch throughput', 'HI-Small end to end < 20 min', 'about 9 min', 'HI-Small', 'met']]
+      .forEach(([c, t, m, d, s]) => {
+        const tr = el('tr'), v = el('td');
+        v.append(el('span', 'badge ' + s, s === 'met' ? 'met' : 'partly'));
+        tr.append(el('td', null, c), el('td', 't', t), el('td', 'm', m), el('td', 'muted', d), v); tb.append(tr);
+      });
+    tt.append(th, tb);
+    const wrap = el('div', 'tablewrap'); wrap.style.border = '0'; wrap.append(tt);
+    out.push(rcard('Targets against measurements', 'full', [['target', 'Target'], ['measured', 'Measured']], [wrap], '<b>Source:</b> the README’s acceptance criteria and docs/decisions.md.'));
+
+    $('results').replaceChildren(...out);
+  }
+
+  // ---------- Which data this is, said plainly ----------
+  function showSource(src) {
+    const file = /\.csv$/i.test(src || '');
+    const name = sourceName(src || '') || '–';
+    $('sourceLabel').textContent = `Live monitor · ${name}`;
+    $('dataBadge').textContent = file ? `Uploaded file · ${labelled ? 'labelled' : 'no labels'}` : `Simulated data · IBM ${name}`;
+    $('dataBadge').classList.toggle('file', file);
+    $('dataBadge').title = file ? 'Payments from a file you uploaded, checked live. Whether alerts are real is known only if the file has labels.'
+      : 'IBM’s simulated bank payments, replayed. No real customer data; laundering labels come from the simulator.';
+  }
+
+  // ---------- The stream's state: connecting, waiting, paused, finished, lost or stopped ----------
+  let connError = false;
+  function updateBanner() {
+    const b = $('liveBanner'), act = $('bannerAction'), s = lastStats;
+    let kind = '', text = '', action = null;
+    if (stopped) { kind = 'error'; text = 'The monitor has stopped. Alerts and cases already here stay readable; start it again from sbt to keep watching.'; }
+    else if (connError) { kind = 'error'; text = 'Lost the connection to the monitor. Retrying on its own; nothing on this page is lost.'; action = ['Retry now', () => connect()]; }
+    else if (!s) { kind = 'loading'; text = 'Connecting to the monitor…'; }
+    else if (s.finished) { kind = 'done'; text = `Finished: all ${number.format(s.payments)} payments checked. The monitor stays up for 15 minutes, so you can keep reviewing.`; }
+    else if (s.paused) { kind = 'paused'; text = `Replay paused${s.time ? ` at ${clockText(s.time)}` : ''}. No payments are being checked until you resume.`; action = ['Resume', () => control({ pause: false })]; }
+    else if (!s.payments) { kind = 'loading'; text = `Starting: reading ${sourceName(s.source || '') || 'the payments'}…`; }
+    b.hidden = !kind;
+    b.className = `banner ${kind}`;
+    $('liveBannerText').textContent = text;
+    act.hidden = !action;
+    if (action) { act.textContent = action[0]; act.onclick = action[1]; }
+    $('feedEmptyText').textContent = stopped ? 'The monitor has stopped; no alerts were raised.' : connError ? 'Waiting for the connection to come back.' :
+      s && s.paused ? 'No alerts yet. The replay is paused.' : 'No alerts yet. A payment appears here the moment its score reaches the threshold.';
+  }
+
   // ---------- Live updates from the monitor ----------
-  const events = new EventSource('/events');
-  events.addEventListener('stats', e => { const s = JSON.parse(e.data); showTotals(s); record(s); tapeSample(s); queueDraw(); lastStats = s; queueProof(); });
-  events.addEventListener('alert', e => { const a = JSON.parse(e.data); addAlert(a); tapeAlert(a); });
-  events.addEventListener('reset', e => {
-    const r = JSON.parse(e.data);
-    alerts.length = 0; marks.length = 0; hours.clear(); byId.clear(); schemeCounts.clear();
-    Object.values(hist).forEach(v => { v.length = 0; });
-    lastPayments = 0; nowMinute = 0; firstMinute = 0; trail.length = 0; lastCase = null;
-    tape.samples.length = 0; tape.needles.length = 0; tape.lastPayments = null; tape.max = 1;
-    lastRules = null; caseTotal = 0;
-    source = r.source; loadTriage();
-    $('sourceLabel').textContent = `Live monitor · ${sourceName(r.source)}`;
-    renderAlerts(); renderMix(); updateTriageCounts(); drawSparks(); home();
-    $('cases').replaceChildren(); $('cases').hidden = true; $('noCases').hidden = false; $('casesTotal').textContent = 'None yet';
-    $('clock').textContent = 'Waiting for the first payment';
-    $('clockNote').textContent = `Time inside ${sourceName(r.source)}.`;
-    draw();
-  });
-  events.onerror = () => {
-    if (stopped || events.readyState === EventSource.CLOSED) setStatus('Stopped · start it again from sbt', null);
-    else setStatus('Reconnecting…', null);
-  };
+  let events = null;
+  function connect() {
+    if (events) events.close();
+    if (stopped) return;
+    events = new EventSource('/events');
+    events.addEventListener('stats', e => {
+      const s = JSON.parse(e.data);
+      if (connError) { connError = false; }
+      showTotals(s); record(s); tapeSample(s); queueDraw(); lastStats = s; queueProof(); updateBanner();
+    });
+    events.addEventListener('alert', e => { const a = JSON.parse(e.data); addAlert(a); tapeAlert(a); });
+    events.addEventListener('reset', e => {
+      const r = JSON.parse(e.data);
+      alerts.length = 0; marks.length = 0; hours.clear(); byId.clear(); reasonLabels.clear();
+      Object.values(hist).forEach(v => { v.length = 0; });
+      lastPayments = 0; nowMinute = 0; firstMinute = 0; trail.length = 0; lastCase = null; caseList = [];
+      tape.samples.length = 0; tape.needles.length = 0; tape.lastPayments = null; tape.max = 1;
+      lastRules = null; caseTotal = 0;
+      source = r.source; labelled = r.labelled !== false; loadTriage(); showSource(r.source);
+      resetFeed(); renderAlerts(); updateTriageCounts(); drawSparks(); alertHome(); caseHome();
+      $('navAlerts').textContent = '0'; $('navCases').textContent = '0';
+      showCases({ total: 0, cases: [] });
+      $('clock').textContent = 'Waiting for the first payment';
+      $('clockNote').textContent = `Time inside ${sourceName(r.source)}.`;
+      draw();
+    });
+    events.onerror = () => {
+      if (stopped) return;
+      connError = true; updateBanner(); setStatus('Reconnecting…', null);
+      if (events.readyState === EventSource.CLOSED) setTimeout(connect, 3000);
+    };
+  }
+  connect();
   const poll = setInterval(() => {
-    fetch('/cases').then(r => r.json()).then(c => { caseTotal = c.total; showCases(c); }).catch(() => {});
+    pollCases();
     fetch('/rules').then(r => r.json()).then(r => { lastRules = r; showRules(r); queueProof(); }).catch(() => {});
   }, 2000);
 
@@ -1710,9 +2521,10 @@
     if (!confirm('Stop the monitor? You’ll need to start it again from the sbt shell.')) return;
     stopped = true;
     ['stop', 'pause', 'resetThreshold', 'speed', 'threshold', 'openUpload'].forEach(id => { $(id).disabled = true; });
-    clearInterval(poll); events.close(); tape.running = false; document.body.classList.remove('running');
+    clearInterval(poll); if (events) events.close(); tape.running = false; document.body.classList.remove('running');
     fetch('/stop', { method: 'POST' }).catch(() => {});
     setStatus('Stopped · start it again from sbt', null);
+    updateBanner();
   });
 
   // ---------- Keyboard ----------
@@ -1721,12 +2533,15 @@
     if (document.querySelector('dialog[open]')) return;
     if (e.key === '/' && !typing) { e.preventDefault(); $('q').focus(); $('q').select(); return; }
     if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === ' ') { e.preventDefault(); if (!stopped) control({ pause: !paused }); return; }
-    if (e.key === 'Escape') { trail.length = 0; home(); return; }
-    const visible = alerts.filter(shows);
+    if (['1', '2', '3', '4'].includes(e.key)) { setView(VIEWS[Number(e.key) - 1]); return; }
+    if (e.key === ' ' && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName) && !e.target.closest('[role=button]')) { e.preventDefault(); if (!stopped) control({ pause: !paused }); return; }
+    if (e.key === 'Escape') { trail.length = 0; if (view === 'cases') caseHome(); else alertHome(); return; }
+    if (view !== 'alerts') return;
+    const visible = visibleAlerts();
+    const cur = paneState.alert;
     if (e.key === 'j' || e.key === 'k') {
       if (!visible.length) return;
-      const i = current && current.type === 'alert' ? visible.findIndex(a => a.txnId === current.id) : -1;
+      const i = cur && cur.type === 'alert' ? visible.findIndex(a => a.txnId === cur.id) : -1;
       const next = visible[Math.max(0, Math.min(visible.length - 1, i + (e.key === 'j' ? 1 : -1)))] || visible[0];
       openAlert(next);
       const row = document.querySelector(`#alerts .row[data-id="${next.txnId}"]`);
@@ -1734,11 +2549,13 @@
       return;
     }
     const map = { e: 'escalated', d: 'dismissed', r: 'reviewed' };
-    if (map[e.key] && current && current.type === 'alert' && byId.has(current.id)) setTriage(byId.get(current.id), map[e.key]);
+    if (map[e.key] && cur && cur.type === 'alert' && byId.has(cur.id)) setTriage(byId.get(cur.id), map[e.key]);
   });
 
   window.addEventListener('resize', queueDraw);
-  home();
+  alertHome(); caseHome();
+  setView(location.hash.slice(1) || 'live', false);
+  updateBanner();
   draw();
 </script>
 </body>

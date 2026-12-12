@@ -50,14 +50,19 @@ flowchart LR
 | `Replay.scala`, `UsdRates.scala` | Reading replay files and the exchange rates |
 | `Dashboard.scala` | The JSON the page reads |
 
-The page itself is one file, [`src/main/resources/dashboard/index.html`](src/main/resources/dashboard/index.html), with no build step and no outside libraries.
+The page itself is one file, [`src/main/resources/dashboard/index.html`](src/main/resources/dashboard/index.html), with no build step and no outside libraries. It has four views, each with its own address (`#live`, `#alerts`, `#cases`, `#results`):
+
+- **Live monitor:** the replay's controls, the stream's state (connecting, paused, finished, connection lost), running figures, the seismograph, the latest alerts as a table, the model against the rules, and the proposal's targets checked live.
+- **Alerts:** the queue, sorted and filtered by score, day, amount, rail, scheme label and reason code. An alert opens with its evidence in separate parts: the transaction, the model's reason codes, the hand-written rules it matches, and the accounts' activity before it, each feature with its time window; the simulation's label is kept apart as an answer key.
+- **Cases:** a network you can click to trace money into and out of an account, a timeline, a table of payments in time order showing where each one went next, the case's total, dates, rails and reason codes, a warning when there are too few payments to name a scheme, and the SAR-style summary as a draft for review.
+- **Results:** the batch measurements from `docs/decisions.md`, each chart labelled with its dataset and time split, targets shown apart from measurements, IBM and Elliptic kept separate, and metrics that were never recorded marked so.
 
 ## The dashboard's API
 
 | Endpoint | What it gives |
 |---|---|
-| `GET /events` | Server-sent events: `stats` four times a second, each `alert` as it happens, `reset` when the source changes |
-| `GET /cases` | Every case so far, with its shape and size |
+| `GET /events` | Server-sent events: `stats` four times a second, each `alert` as it happens (with its reasons, the facts behind them, and the hand-written rules it also matches), `reset` when the source changes |
+| `GET /cases?limit=` | The largest cases so far (25 by default, up to 200), with their shape and size |
 | `GET /case?key=` | One case in full, with its SAR-style summary |
 | `GET /rules` | Each hand-written rule's live counts, beside the model |
 | `POST /control?pause=&rate=&threshold=` | Pause, change the speed, or move the alert threshold |
@@ -69,14 +74,15 @@ The page itself is one file, [`src/main/resources/dashboard/index.html`](src/mai
 
 | Key | Does |
 |---|---|
+| `1` – `4` | Live monitor, Alerts, Cases, Results |
 | `Space` | Pause or resume |
 | `/` | Search for an account |
 | `j` / `k` | Next or previous alert |
 | `e` / `d` / `r` | Escalate, dismiss or mark reviewed |
-| `Esc` | Back to the overview |
+| `Esc` | Close the open alert or case |
 
 Triage decisions are kept in the browser (local storage), per data source, and can be exported as CSV. A case's alerts can be escalated together, and its SAR summary downloaded as a text draft with the analyst's notes.
 
 ## Tests
 
-`sbt monitor/test` runs 21 tests: the assessor, both actors (with Akka's typed test kit), the SAR summary, the replay reader and the dashboard's JSON.
+`sbt monitor/test` runs 22 tests: the assessor, both actors (with Akka's typed test kit), the SAR summary, the replay reader and the dashboard's JSON.

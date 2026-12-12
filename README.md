@@ -17,7 +17,7 @@ Built for CSYE 7200 Big-Data Systems Engineering Using Scala (Fall 2026, Prof. R
 ## Quick start
 
 ```bash
-sbt test                                  # 112 tests, no data needed
+sbt test                                  # 113 tests, no data needed
 ```
 
 With HI-Small downloaded into `data/raw/` (see [data/README.md](data/README.md)), the shortest path to the live dashboard is six batch programs, then the monitor. In the sbt shell:
@@ -54,25 +54,19 @@ Spark's results move a little from one machine to another, even with fixed seeds
 
 `monitor/runMain aml.monitor.LiveDashboard`, then open http://127.0.0.1:8080.
 
-An analyst's console, served by Akka HTTP, with alerts pushed as server-sent events:
+An analyst's console, served by Akka HTTP, with alerts pushed as server-sent events. Four views:
 
-- **Replay controls:** pause (space), speed, and an alert threshold you can drag while it runs, showing what the new threshold gives (alerts a day, % real).
-- **Live figures** with sparklines: payments checked, alerts, precision, recall, decision time.
-- **The proposal's targets, checked live:** decision time, alert precision, precision against every rule and analyst minutes per laundering payment found, each stamped met or not; with the batch results beside them.
-- **Under the hood:** the replay, features, trees, reasons and both actors as a live chain, each with its count.
-- **The stream:** a seismograph of the payments in the last minute, each alert a needle; and the replay's last 24 hours.
-- **Alert queue:** filter by label (laundering, false alarm) or triage status; `j`/`k` move through it.
-- **Investigation pane:** the score against the threshold, sender and receiver, reasons with their lift, the facts the model saw, and the case.
-- **Triage:** escalate, dismiss or mark reviewed (`e`, `d`, `r`), with a note; export the decisions as CSV.
-- **Account lookup** (`/`): every alert that touched an account, drawn as a network.
-- **Cases:** named by their shape, with a SAR-style summary ready to copy or download as a draft, a drawing of where the money went, and one click to escalate every alert in the case.
-- **Model vs. rules:** a rule-engine actor checks every payment against `rules/aml.rules`, beside the model.
+- **Live monitor:** pause (space), speed, and an alert threshold you can drag while it runs, showing what the new threshold gives (alerts a day, % labelled laundering); the stream's state (connecting, paused, finished, connection lost); live figures with sparklines; a seismograph of the last minute; the latest alerts as a table (time, amount in USD, rail, accounts, score, reason codes); the model against the rules; the proposal's targets checked live; and the pipeline at work.
+- **Alerts:** the queue, sorted and filtered by score, day, amount, rail, scheme label and reason code. Each alert opens with its evidence kept separate: the transaction, the model's reason codes (with their lift), the hand-written rules it also matches, and the accounts' activity before it, each feature with its time window (24 hours or 7 days, past payments only). The simulation's label is shown apart, as an answer key, and an unknown scheme is said to be unknown. A score is presented as a signal for review, never as proof.
+- **Cases:** alerts sharing an account within 3 days. Click an account in the network to trace the money into and out of it; a timeline and a table of payments in time order show where each payment went next. The case's total, dates, rails, likely shape and reason codes are summarised, with a warning when there are too few payments to name a scheme. The SAR-style summary is marked as a draft for analyst review, ready to copy or download.
+- **Results:** the measured results (precision at daily alert budgets, PR-AUC, model against rules at equal volume, per-scheme results and confusions, live latency, LI-Small, Elliptic), each chart labelled with its dataset and time split, targets shown apart from measurements, and metrics that were never recorded marked so.
+- **Review:** escalate, dismiss or mark reviewed (`e`, `d`, `r`), with a note; `j`/`k` move through the queue; `1`–`4` switch views; export the decisions as CSV. Account lookup (`/`) shows every alert that touched an account.
 - **Your file:** drop any CSV in IBM's format; all 34 features are computed live, with no Spark.
-- A dark theme (the default) and a light one, both low-glare; works on a phone.
+- The data is labelled as simulated on every view. Dark (default) and light themes, both low-glare; works on a phone.
 
 The API, the actors and the keyboard shortcuts are in [monitor/README.md](monitor/README.md).
 
-**A three-minute demo:** let the replay run and watch the figures fill in; drag the threshold and see precision and alerts a day change; open an alert and read its reasons; escalate it; open its case, escalate it and download the SAR draft; press `/` and look up one of its accounts; show model against rules; finally upload a CSV of your own and watch it scored with features computed live.
+**A three-minute demo:** let the replay run and watch the figures fill in; drag the threshold and see precision and alerts a day change; open an alert from the feed and read its evidence, source by source; escalate it; open its case, click an account to trace the money, and download the SAR draft; filter the alert queue by rail or reason code; open Results to show what was measured against the targets; finally upload a CSV of your own and watch it scored with features computed live.
 
 ## Acceptance criteria from the proposal
 
@@ -91,7 +85,7 @@ Each is a number we said we would measure and report, met or not. Two targets we
 | Batch throughput | HI-Small end to end < 20 min | about 9 min, adding up each program's run time | ✅ |
 | Data validation | every row counted | 5,078,345 read, 0 rejected | ✅ |
 | Rule changes | no recompilation | rules are read from `rules/*.rules` on every run | ✅ |
-| Testing | every feature, rule and actor tested in CI | 112 tests (53 batch, 38 common, 21 monitor), all passing in GitHub Actions | ✅ |
+| Testing | every feature, rule and actor tested in CI | 113 tests (53 batch, 38 common, 22 monitor), all passing in GitHub Actions | ✅ |
 
 **What didn't work, and why.** On Elliptic, a transaction's neighbours add little: Elliptic's own aggregated features raise PR-AUC by only 1.4% over the local ones, so the proposal's +10% could not be reached by any neighbour feature; ours recover all of that 1.4%, and the target was revised to say so (decision 56). Against rules, the model still falls short of 2× against "new payee, over $5,000" (1.48×), and four versions aimed at that rule did not change it: 73% of what it misses is $5,000 or less and 79% belongs to no listed scheme, so it looks like ordinary payments (decision 57); against the broadest rule 2× is arithmetic, not modelling: a rule that already catches over half the laundering leaves no room for it. The simulator never moves money between bank rails and Bitcoin, so the planned cross-rail analysis became a finding: Bitcoin laundering is a blind spot (0 of 22 caught), and a real system would need one model per rail (decisions 35 and 52).
 
