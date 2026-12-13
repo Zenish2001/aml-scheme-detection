@@ -12,7 +12,7 @@ Built for CSYE 7200 Big-Data Systems Engineering Using Scala (Fall 2026, Prof. R
 
 ![The live monitor view after replaying all of HI-Small's test days: 1.8 million payments, 284 alerts, 82.7% labelled laundering](docs/console-live.png)
 
-**Contents:** [Results](#headline-results-hi-small-test-days-sep-710-never-seen-in-training) · [Dashboard](#the-live-dashboard) · [Acceptance criteria](#acceptance-criteria-from-the-proposal) · [Data](#data) · [How it works](#how-it-works) · [Run it](#run-it) · [Project layout](#project-layout)
+**Contents:** [Results](#headline-results-hi-small-test-days-sep-710-never-seen-in-training) · [Dashboard](#the-live-dashboard) · [Acceptance criteria](#acceptance-criteria-from-the-proposal) · [Data](#data) · [Limits](#limits) · [How it works](#how-it-works) · [Run it](#run-it) · [Documentation](#documentation) · [Acknowledgements](#acknowledgements)
 
 ## Quick start
 
@@ -96,6 +96,13 @@ Each is a number we said we would measure and report, met or not. Two targets we
 
 **What didn't work, and why.** On Elliptic, a transaction's neighbours add little: Elliptic's own aggregated features raise PR-AUC by only 1.4% over the local ones, so the proposal's +10% could not be reached by any neighbour feature; ours recover all of that 1.4%, and the target was revised to say so (decision 56). Against rules, the model still falls short of 2× against "new payee, over $5,000" (1.48×), and four versions aimed at that rule did not change it: 73% of what it misses is $5,000 or less and 79% belongs to no listed scheme, so it looks like ordinary payments (decision 57); against the broadest rule 2× is arithmetic, not modelling: a rule that already catches over half the laundering leaves no room for it. The simulator never moves money between bank rails and Bitcoin, so the planned cross-rail analysis became a finding: Bitcoin laundering is a blind spot (0 of 22 caught), and a real system would need one model per rail (decisions 35 and 52).
 
+## Limits
+
+- **The bank data is simulated.** IBM's payments come from a simulator, which is what makes the scheme labels possible. Real bank data is private, so precision on a real bank's payments is not measured here. Elliptic is the check on real transactions.
+- **An alert is a prompt for review, not proof.** A score says a payment looks like laundering seen in training. Every alert shows its evidence so an analyst can judge it.
+- **Bitcoin is a blind spot for the bank model.** It caught 0 of 22 Bitcoin laundering payments, because the simulator never moves money between bank rails and Bitcoin (decisions 35 and 52).
+- **Results move a little between machines.** Spark's sampling depends on partitioning, so a laptop rerun gave PR-AUC 0.253 against 0.269. The criteria above are met in both runs.
+
 ## Data
 
 | Dataset | What it is | Size | Labels |
@@ -175,6 +182,30 @@ Spark and Akka live in separate modules because their dependencies clash. [docs/
 ## How it's built
 
 Every part is one GitHub issue, built on its own branch and merged through a pull request after CI passes; `main` is protected, so nothing reaches it any other way.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Decisions](docs/decisions.md) | The 58 design decisions and findings, each with its evidence. The source for every result above |
+| [Data dictionary](docs/data.md) | Every column of the cleaned data and every feature |
+| [Data download](data/README.md) | Which files to download and where to put them |
+| [Batch programs](batch/README.md) | The Spark programs in run order: what each reads, writes and reports |
+| [Live monitor](monitor/README.md) | The actors, the API and the keyboard shortcuts |
+| [Shared code](common/README.md) | The rules language, the plain-Scala model and the feature engine |
+| [Rules](rules) | The hand-written rules and reasons, read on every run |
+| [Contributing](CONTRIBUTING.md) | Branches, pull requests and the definition of done |
+| [Attribution](ATTRIBUTION.md) | Libraries, data and other sources |
+
+## Acknowledgements
+
+Thank you to Professor Robin Hillyard ([@rchillyard](https://github.com/rchillyard)). This project was built while taking his course, CSYE 7200, and what it taught shows up throughout:
+
+- **Scala throughout:** the batch pipeline, the live monitor and the shared code are all Scala 2.13, the version Spark needs, as in the course's spark-csv module.
+- **Spark at scale:** 5,078,345 payments are checked, turned into 34 features each and scored with gradient-boosted trees in Spark SQL and MLlib.
+- **Functional design:** the rules language is built with parser combinators, and the same rule runs as a Spark column in batch and as plain Scala live, with a test that they always agree.
+- **Actors:** the live monitor is built on Akka typed actors and Streams.
+- **His library:** [TableParser](https://github.com/rchillyard/TableParser) reads Elliptic's label and edge files into case classes ([decision 50](docs/decisions.md)).
 
 ## Credits
 
