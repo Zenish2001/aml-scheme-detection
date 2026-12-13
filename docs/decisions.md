@@ -288,7 +288,7 @@ Each decision, why it was made, and the evidence behind it. Newest last.
 ## 53. The dashboard as an analyst's console, with triage
 
 **Decision:** the dashboard (`monitor/src/main/resources/dashboard/index.html`) is laid out as an analyst's workspace: an alert queue on the left, an investigation pane in the middle, and the model against the rules, cases and the schemes caught on the right. Opening an alert shows its score against the threshold, the sender and receiver, its reasons with their lift, the facts the model saw and its case. Accounts are clickable everywhere and searchable (press `/`), with every alert that touched them drawn as a network. Each alert can be escalated, dismissed or marked reviewed, with a note, from buttons or the keyboard (`e`, `d`, `r`; `j` and `k` move through the queue), and the decisions can be exported as CSV. It has light and dark themes and works on a phone.
-**Why:** this is the "analyst triage" from the proposal's "if we finish on time" list. Triage is kept in the browser (`localStorage`, per replay or file) so the monitor's server, and its tested JSON, stay unchanged.
+**Why:** this is the "analyst triage" from the proposal's "if I finish on time" list. Triage is kept in the browser (`localStorage`, per replay or file) so the monitor's server, and its tested JSON, stay unchanged.
 **Account lookups:** they run over the alerts held in the page (the latest 400), in well under the proposal's 2-second target.
 
 ## 54. Where 2× against a rule is possible at all

@@ -6,9 +6,9 @@
 
 Money launderers move dirty money through chains of accounts until it looks clean, and they tend to follow recognizable shapes: one account spreading money to many (**fan-out**), many paying one (**fan-in**), money going round a loop (**cycle**), and five more. This system finds those shapes in millions of payments. It flags laundering, names the scheme, gives a reason for every alert, groups related alerts into cases with SAR-style summaries, and does all of this live, one payment at a time, without Spark.
 
-Built for CSYE 7200 Big-Data Systems Engineering Using Scala (Fall 2026, Prof. Robin Hillyard). Team: Zenish Borad and Nithin Naidu.
+A solo project by Zenish Borad, built while taking CSYE 7200 Big-Data Systems Engineering Using Scala (Fall 2026, Prof. Robin Hillyard).
 
-**Status:** milestones M1–M5 are done and released (`v0.1-ingest` to `v0.5-live-monitor`), plus the "if we finish on time" extras: analyst hours, SAR-style summaries, a rule-engine actor, live features identical to Spark, checking your own file, analyst triage, and an analyst console in four views (live monitor, alerts, cases, results). Remaining: M6, the write-up and demo.
+**Status:** milestones M1–M5 are done and released (`v0.1-ingest` to `v0.5-live-monitor`), plus the "if I finish on time" extras: analyst hours, SAR-style summaries, a rule-engine actor, live features identical to Spark, checking your own file, analyst triage, and an analyst console in four views (live monitor, alerts, cases, results). Remaining: M6, the write-up and demo.
 
 ![The live monitor view after replaying all of HI-Small's test days: 1.8 million payments, 284 alerts, 82.7% labelled laundering](docs/console-live.png)
 
@@ -77,7 +77,7 @@ The API, the actors and the keyboard shortcuts are in [monitor/README.md](monito
 
 ## Acceptance criteria from the proposal
 
-Each is a number we said we would measure and report, met or not. Two targets were revised after measuring showed the originals could not be reached on this data; the reasons are in decision 56, and the original targets are named in the rows. Sources are in [docs/decisions.md](docs/decisions.md).
+Each is a number I said I would measure and report, met or not. Two targets were revised after measuring showed the originals could not be reached on this data; the reasons are in decision 56, and the original targets are named in the rows. Sources are in [docs/decisions.md](docs/decisions.md).
 
 | Criterion | Target | Result | |
 |---|---|---|---|

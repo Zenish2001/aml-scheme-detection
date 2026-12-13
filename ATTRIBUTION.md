@@ -18,4 +18,4 @@ Everything in this project that I did not write myself is listed here.
 
 ## AI assistance
 <!-- Record which tool, for what, and in which files. -->
-- Claude Code: the analyst-console redesign of `monitor/src/main/resources/dashboard/index.html` (triage, account lookup, themes), `EllipticTables` and its spec, and updates to the README and decisions 50–53. Reviewed and tested by the team.
+- Claude Code: the analyst-console redesign of `monitor/src/main/resources/dashboard/index.html` (triage, account lookup, themes), `EllipticTables` and its spec, and updates to the README and decisions 50–53. Reviewed and tested by me.
