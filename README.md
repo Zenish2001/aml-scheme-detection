@@ -63,12 +63,13 @@ An analyst's console, served by Akka HTTP, with alerts pushed as server-sent eve
 - **Review:** escalate, dismiss or mark reviewed (`e`, `d`, `r`), with a note; `j`/`k` move through the queue; `1`–`4` switch views; export the decisions as CSV. Account lookup (`/`) shows every alert that touched an account.
 - **Your file:** drop any CSV in IBM's format; all 34 features are computed live, with no Spark.
 - The data is labelled as simulated on every view. Light (default) and dark themes, with large, high-contrast type; works on a phone.
+- The look: a honeydew page with navy text, steel blue for the model and red for laundering in the light theme, and a deep navy dark theme. Sora for headings and figures, IBM Plex Sans for text, and IBM Plex Mono only for amounts and account IDs.
 
 | Alerts | Cases | Results |
 |---|---|---|
-| [![The alert queue with its filters](docs/console-alerts.png)](docs/console-alerts.png) | [![The case list, largest first](docs/console-cases.png)](docs/console-cases.png) | [![Measured results against the proposal's targets](docs/console-results.png)](docs/console-results.png) |
+| [![The alert queue filtered to labelled laundering, with a $9,594 fan-out alert open beside it](docs/console-alerts.png)](docs/console-alerts.png) | [![The case list, largest first, with an 18-alert cycle case open](docs/console-cases.png)](docs/console-cases.png) | [![Measured results against the proposal's targets](docs/console-results.png)](docs/console-results.png) |
 
-Screenshots from a full replay of HI-Small's test days (Sep 7–10), at 100,000 payments a second. Click one to see it full size.
+Screenshots from a full replay of HI-Small's test days (Sep 7–10), at 100,000 payments a second, with one alert and one case open. Click one to see it full size.
 
 The API, the actors and the keyboard shortcuts are in [monitor/README.md](monitor/README.md).
 
