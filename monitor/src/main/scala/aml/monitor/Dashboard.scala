@@ -100,6 +100,13 @@ object Dashboard {
       s""""narrative":${quote(s.narrative)}}"""
   }
 
+  /** A narrative from SarWriter: its text, where it came from, and any checks a model's draft failed. */
+  def draftJson(d: SarDraft): String = {
+    val problems = d.problems.map(p => "{\"kind\":" + quote(p.kind) + ",\"detail\":" + quote(p.detail) + "}").mkString("[", ",", "]")
+    s"""{"text":${quote(d.text)},"source":${quote(d.source)},"model":${d.model.map(quote).getOrElse("null")},""" +
+      s""""problems":$problems,"note":${d.note.map(quote).getOrElse("null")},"millis":${d.millis}}"""
+  }
+
   /** What an uploaded file holds, once checked. */
   def uploadJson(name: String, parsed: aml.common.IbmCsv.Parsed, hubs: Int): String = {
     val problems = parsed.problems.map(quote).mkString("[", ",", "]")

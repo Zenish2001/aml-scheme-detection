@@ -30,7 +30,7 @@ object Sar {
   /** An account is written bank|account, so its bank is what comes before the bar. */
   def bankOf(account: String): String = account.takeWhile(_ != '|')
 
-  private def amountOf(d: Decision): Double =
+  private[monitor] def amountOf(d: Decision): Double =
     d.payment.features.get("amountPaidUsd").collect { case n: java.lang.Number => n.doubleValue }.getOrElse(0.0)
 
   def of(c: CaseKeeper.LiveCase): SarSummary = {

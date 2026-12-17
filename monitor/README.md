@@ -47,6 +47,9 @@ flowchart LR
 | `CaseKeeper.scala` | An actor holding every alert; groups alerts sharing an account within 3 days into cases, named by shape |
 | `RuleEngine.scala` | An actor applying `rules/aml.rules` to every payment, counting what each rule catches |
 | `Sar.scala` | A SAR-style summary of a case: accounts, banks, payments, total, dates, reasons, and a paragraph |
+| `SarDrafting.scala` | SAR narratives from a free local model (Ollama), every fact checked against the case, with the template as fallback |
+| `SarEvalMain.scala` | Measures the narratives and the checker on every test-day case; writes `results/sar.json` |
+| `Json.scala` | Just enough JSON reading for the local model's replies |
 | `Replay.scala`, `UsdRates.scala` | Reading replay files and the exchange rates |
 | `Dashboard.scala` | The JSON the page reads |
 
@@ -64,6 +67,7 @@ The page itself is one file, [`src/main/resources/dashboard/index.html`](src/mai
 | `GET /events` | Server-sent events: `stats` four times a second, each `alert` as it happens (with its reasons, the facts behind them, and the hand-written rules it also matches), `reset` when the source changes |
 | `GET /cases?limit=` | The largest cases so far (25 by default, up to 200), with their shape and size |
 | `GET /case?key=` | One case in full, with its SAR-style summary |
+| `POST /case/draft?key=` | The case's narrative written by the local model, checked; the template narrative if the model isn't there or its draft fails a check |
 | `GET /rules` | Each hand-written rule's live counts, beside the model |
 | `POST /control?pause=&rate=&threshold=` | Pause, change the speed, or move the alert threshold |
 | `POST /upload` | Check a CSV in IBM's format instead of the replay (up to 250 MB, 1.5M payments) |
@@ -83,6 +87,24 @@ The page itself is one file, [`src/main/resources/dashboard/index.html`](src/mai
 
 Triage decisions are kept in the browser (local storage), per data source, and can be exported as CSV. A case's alerts can be escalated together, and its SAR summary downloaded as a text draft with the analyst's notes.
 
+## SAR narratives from a local model (free)
+
+The case view's **Write with local model** button asks an open-source model running on this machine to write the case's narrative. It is free, needs no account or API key, and the case's data never leaves the machine. The model is given the case's facts only (accounts, payments, amounts, dates, payment methods, reasons), never IBM's labels or the model's scores, and is told to use nothing else.
+
+Its draft is kept only if every fact in it checks out (`SarCheck`): each account, bank, dollar amount, date, time, count and payment method must be in the case, the total and the dates must be given, it mustn't claim laundering is proven, and it must be plain paragraphs. Otherwise the template narrative is used, which is right by construction, and the page says which checks failed. Without Ollama, everything works as before.
+
+Setting it up, once:
+
+```bash
+brew install ollama          # or the installer from ollama.com
+ollama serve                 # leave running (the desktop app does this for you)
+ollama pull qwen2.5:7b       # about 4.7 GB; runs on a 16 GB Mac
+```
+
+Any other Ollama model works: `AML_SAR_MODEL=llama3.1:8b make dashboard`. `AML_OLLAMA_URL` points it at another machine. Drafts use temperature 0 and a fixed seed, so a case gets the same draft each time.
+
+`make sar` (or `monitor/runMain aml.monitor.SarEvalMain`) measures it on every test-day case and writes [`results/sar.json`](../results/sar.json): how many of the model's drafts pass every check, which checks fail, seconds per draft, and how many deliberately planted errors (a wrong amount, an unknown account, a date or time outside the case, an inflated count, an unused payment method, a claim of proof) the checker catches. Without Ollama it still checks the templates and the planted errors.
+
 ## Tests
 
-`sbt monitor/test` runs 22 tests: the assessor, both actors (with Akka's typed test kit), the SAR summary, the replay reader and the dashboard's JSON.
+`sbt monitor/test` runs 39 tests: the assessor, both actors (with Akka's typed test kit), the SAR summary, the narrative checker and local-model writer (against a stand-in Ollama server), the replay reader and the dashboard's JSON.

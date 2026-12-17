@@ -22,7 +22,7 @@ object FeatureEngineCheckMain {
 
     try {
       val all      = spark.read.parquet(Stage1Main.GraphFolder)
-      val hubs     = GraphFeatures.hubs(all).collect().map(_.getString(0)).toSet
+      val hubs     = GraphFeatures.trainingHubs(all).collect().map(_.getString(0)).toSet
       val usdPer   = spark.read.option("header", "true").csv(IngestMain.RatesFolder).collect()
         .map(r => r.getString(0) -> r.getString(1).toDouble).toMap
       val features = Stage1.numericFeatures(includeHour = true)

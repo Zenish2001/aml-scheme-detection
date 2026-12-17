@@ -90,6 +90,9 @@ object LiveDashboard {
     val reading  = new AtomicBoolean(false)                             // an uploaded file is being read
     val latest   = new AtomicLong(0)                                    // the most recent request, upload or replay: it wins
     val uploads  = ExecutionContext.fromExecutor(Executors.newSingleThreadExecutor(r => { val t = new Thread(r, "upload-reader"); t.setDaemon(true); t }))
+    // SAR narratives from the local model, one at a time: it uses the whole machine while it writes
+    val drafter  = OllamaDrafter.fromEnv()
+    val drafts   = ExecutionContext.fromExecutor(Executors.newSingleThreadExecutor(r => { val t = new Thread(r, "sar-writer"); t.setDaemon(true); t }))
 
     system.scheduler.scheduleAtFixedRate(1.second, 1.second)(() => {
       val n = payments.get
@@ -208,6 +211,15 @@ object LiveDashboard {
         onSuccess(summary())(s => complete(json(Dashboard.casesJson(s, math.max(1, math.min(200, limit.getOrElse(25)))))))
       })),
       path("rules")(get(onSuccess(ruleEngine.ask[RuleEngine.Stats](ref => RuleEngine.Report(ref)))(r => complete(json(Dashboard.rulesJson(r)))))),
+      // A local model can take longer than the server's usual 20-second limit
+      path("case" / "draft")(post(withRequestTimeout(200.seconds)(parameters("key".as[Long]) { key =>
+        onSuccess(summary()) { s =>
+          s.cases.find(_.alerts.exists(_.payment.txnId == key)) match {
+            case Some(c) => onSuccess(Future(SarWriter.write(SarFacts.of(c), Some(drafter)))(drafts))(d => complete(json(Dashboard.draftJson(d))))
+            case None    => complete(StatusCodes.NotFound, "That case isn't in the monitor any more")
+          }
+        }
+      }))),
       path("case")(get(parameters("key".as[Long]) { key =>
         onSuccess(summary()) { s =>
           s.cases.find(_.alerts.exists(_.payment.txnId == key)) match {

@@ -21,7 +21,7 @@ object GraphFeaturesMain {
       // 1. Hubs, then the features
       val txns     = spark.read.parquet(FeaturesFolder).cache()
       val txnCount = txns.count()
-      val hubs     = GraphFeatures.hubs(txns).cache()
+      val hubs     = GraphFeatures.trainingHubs(txns).cache()
       val hubCount = hubs.count()
       val hubTxns  = txns.join(hubs.withColumnRenamed("account", "senderAccount"), Seq("senderAccount"), "left_semi").select("txnId")
         .union(txns.join(hubs.withColumnRenamed("account", "receiverAccount"), Seq("receiverAccount"), "left_semi").select("txnId"))
@@ -33,7 +33,8 @@ object GraphFeaturesMain {
 
       println()
       println(f"Transactions:                         $txnCount%,d")
-      println(f"Hubs (over ${GraphFeatures.HubDegree}%d counterparties):       $hubCount%,d")
+      val allDayHubs = GraphFeatures.hubs(txns).count()
+      println(f"Hubs (over ${GraphFeatures.HubDegree}%d counterparties):       $hubCount%,d, from the training days only (all days: $allDayHubs%,d)")
       println(f"Transactions with a hub on one side:  $hubTxns%,d (${hubTxns * 100.0 / txnCount}%.1f%%)")
       println(f"Rows with graph features:             $rows%,d   (expected $txnCount%,d)")
       println(f"Rows with an empty graph feature:     $nulls%,d   (expected 0)")

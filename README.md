@@ -17,7 +17,8 @@ A solo project by Zenish Borad, built while taking CSYE 7200 Big-Data Systems En
 ## Quick start
 
 ```bash
-sbt test                                  # 113 tests, no data needed
+sbt test                                  # 139 tests, no data needed
+make help                                 # one command per stage, and `make reproduce` for all of it
 ```
 
 With HI-Small downloaded into `data/raw/` (see [data/README.md](data/README.md)), the shortest path to the live dashboard is six batch programs, then the monitor. In the sbt shell:
@@ -38,17 +39,19 @@ Then open http://127.0.0.1:8090.
 
 | | Result |
 |---|---|
-| Precision of the top 100 alerts a day | **84.5%** (82–87% on every single day) |
-| PR-AUC | **0.269** (random guessing: 0.001) |
+| Precision of the top 100 alerts a day | **84.5%** (95% interval 80.6–87.7%; 82–87% on every single day) |
+| PR-AUC | **0.274** (95% interval 0.253–0.296; random guessing: 0.001) |
+| Graph neural network (GNN) on the same days | PR-AUC **0.319** (0.298–0.341), but 80.2% precision at 100 alerts a day, against 84.5% for the trees (decision 61) |
 | Live monitor | **150,535 payments/s**, **2.8 µs** per decision (4.2 µs at the 99th percentile) |
 | Live alerts | 83 a day, **88.7%** real laundering, grouped into 89 cases |
 | Analyst hours against the rules | **64–96% fewer** hours to find the same laundering |
 | Plain-Scala model against Spark | identical to 4.44e-16 on 18,344 payments |
 | Live features against Spark | identical in all 16,896,285 values of a day |
+| SAR narratives from a free local model | **89 of 89** pass every fact check (each account, amount, date and payment method in the case); the checker catches 801 of 801 planted errors (decision 62). On 80 cases from LI-Small, never used for tuning: **79 of 80** pass, and the one failure (a miscopied account ID) is caught (decision 63) |
 | Elliptic (real Bitcoin), illicit F1 | **0.825** against 0.788 in the original paper |
 | LI-Small, a dataset never seen | 44.0% of the top 25 alerts a day are laundering, without retraining |
 
-Spark's results move a little from one machine to another, even with fixed seeds, because sampling depends on how the data is split into partitions. A later run on a laptop gave a test PR-AUC of 0.253 and 76.3% precision at 100 alerts a day, with 95% at 25 a day; the precision and ranking criteria below are met in both runs.
+Every Stage 1 figure above is written by the run itself to [`results/stage1.json`](results/stage1.json), with the commit it ran from and a 95% interval (bootstrap for PR-AUC, Wilson for precision; decision 60). PR-AUC is computed exactly; Spark's own evaluator bins scores and gives 0.269. Spark's sampling depends on how the data is split into partitions, so writing the same features out again can move results: one such run gave PR-AUC 0.253 and 76.3% precision at 100 alerts a day, inside the interval above (decision 59). The precision and ranking criteria below are met in both.
 
 ## The live dashboard
 
@@ -58,7 +61,7 @@ An analyst's console, served by Akka HTTP, with alerts pushed as server-sent eve
 
 - **Live monitor:** pause (space), speed, and an alert threshold you can drag while it runs, showing what the new threshold gives (alerts a day, % labelled laundering); the stream's state (connecting, paused, finished, connection lost); live figures with sparklines; a seismograph of the last minute; the latest alerts as a table (time, amount in USD, rail, accounts, score, reason codes); the model against the rules; the proposal's targets checked live; and the pipeline at work.
 - **Alerts:** the queue, sorted and filtered by score, day, amount, rail, scheme label and reason code. Each alert opens with its evidence kept separate: the transaction, the model's reason codes (with their lift), the hand-written rules it also matches, and the accounts' activity before it, each feature with its time window (24 hours or 7 days, past payments only). The simulation's label is shown apart, as an answer key, and an unknown scheme is said to be unknown. A score is presented as a signal for review, never as proof.
-- **Cases:** alerts sharing an account within 3 days. Click an account in the network to trace the money into and out of it; a timeline and a table of payments in time order show where each payment went next. The case's total, dates, rails, likely shape and reason codes are summarised, with a warning when there are too few payments to name a scheme. The SAR-style summary is marked as a draft for analyst review, ready to copy or download.
+- **Cases:** alerts sharing an account within 3 days. Click an account in the network to trace the money into and out of it; a timeline and a table of payments in time order show where each payment went next. The case's total, dates, rails, likely shape and reason codes are summarised, with a warning when there are too few payments to name a scheme. The SAR-style summary is marked as a draft for analyst review, ready to copy or download; **Write with local model** has a free open-source model on your own machine write the narrative, kept only if every account, amount, date and payment method in it checks out against the case (decision 62).
 - **Results:** the measured results (precision at daily alert budgets, PR-AUC, model against rules at equal volume, per-scheme results and confusions, live latency, LI-Small, Elliptic), each chart labelled with its dataset and time split, targets shown apart from measurements, and metrics that were never recorded marked so.
 - **Review:** escalate, dismiss or mark reviewed (`e`, `d`, `r`), with a note; `j`/`k` move through the queue; `1`–`4` switch views; export the decisions as CSV. Account lookup (`/`) shows every alert that touched an account.
 - **Your file:** drop any CSV in IBM's format; all 34 features are computed live, with no Spark.
@@ -85,14 +88,14 @@ Each is a number I said I would measure and report, met or not. Two targets were
 | Alert precision | ≥ 10% of the top 100 daily alerts | 84.5% | ✅ |
 | Model against rules | 2× the laundering at the same alert volume, wherever 2× is possible (revised, decision 56) | 3.1×, 5.1× and 12.1× for 3 of the 4 rules where 2× is possible; 1.48× against "new payee, over $5,000" (decision 54), unchanged by four versions of the model aimed at that rule (decision 57). The broadest rule already catches 52.0%, so no model can pass 1.92× there, and it is left out | ⚠️ partly |
 | Analyst workload | ≥ 30% fewer hours than the rules | 64–96% fewer, against every rule (decision 42) | ✅ |
-| Stage 1 ranking | PR-AUC ≥ 25% over logistic regression | 0.253 against 0.098 on the test days, 158% higher (the same run, Dec 2026) | ✅ |
+| Stage 1 ranking | PR-AUC ≥ 25% over logistic regression | 0.269 against 0.098 on the test days, 174% higher (both from Spark's evaluator, [`results/stage1.json`](results/stage1.json)) | ✅ |
 | Scheme classification | macro F1 ≥ majority baseline + 0.2 | 0.315 against about 0.04 for always guessing the commonest scheme; 0.938 when named from case shapes | ✅ |
 | Case reports | 95% within 2 s | 54.9 µs at the 95th percentile | ✅ |
 | Real-data check | our graph features capture what Elliptic's own neighbour features add (revised from +10% PR-AUC, decision 56) | 111% of it, from the edge list alone: PR-AUC 0.792 with ours against 0.791 with Elliptic's. The original +10% was not possible on this data: all neighbour information together adds only 1.4% (decision 55) | ✅ |
 | Batch throughput | HI-Small end to end < 20 min | about 9 min, adding up each program's run time | ✅ |
 | Data validation | every row counted | 5,078,345 read, 0 rejected | ✅ |
 | Rule changes | no recompilation | rules are read from `rules/*.rules` on every run | ✅ |
-| Testing | every feature, rule and actor tested in CI | 113 tests (53 batch, 38 common, 22 monitor), all passing in GitHub Actions | ✅ |
+| Testing | every feature, rule and actor tested in CI | 155 tests (62 batch, 38 common, 39 monitor, 16 GNN), all passing | ✅ |
 
 **What didn't work, and why.** On Elliptic, a transaction's neighbours add little: Elliptic's own aggregated features raise PR-AUC by only 1.4% over the local ones, so the proposal's +10% could not be reached by any neighbour feature; ours recover all of that 1.4%, and the target was revised to say so (decision 56). Against rules, the model still falls short of 2× against "new payee, over $5,000" (1.48×), and four versions aimed at that rule did not change it: 73% of what it misses is $5,000 or less and 79% belongs to no listed scheme, so it looks like ordinary payments (decision 57); against the broadest rule 2× is arithmetic, not modelling: a rule that already catches over half the laundering leaves no room for it. The simulator never moves money between bank rails and Bitcoin, so the planned cross-rail analysis became a finding: Bitcoin laundering is a blind spot (0 of 22 caught), and a real system would need one model per rail (decisions 35 and 52).
 
@@ -101,7 +104,8 @@ Each is a number I said I would measure and report, met or not. Two targets were
 - **The bank data is simulated.** IBM's payments come from a simulator, which is what makes the scheme labels possible. Real bank data is private, so precision on a real bank's payments is not measured here. Elliptic is the check on real transactions.
 - **An alert is a prompt for review, not proof.** A score says a payment looks like laundering seen in training. Every alert shows its evidence so an analyst can judge it.
 - **Bitcoin is a blind spot for the bank model.** It caught 0 of 22 Bitcoin laundering payments, because the simulator never moves money between bank rails and Bitcoin (decisions 35 and 52).
-- **Results move a little between machines.** Spark's sampling depends on partitioning, so a laptop rerun gave PR-AUC 0.253 against 0.269. The criteria above are met in both runs.
+- **A narrative that passes the checks can still be a poor one.** The checker proves every stated fact is in the case (801 of 801 planted errors caught, decision 62); it can't judge whether the model described the pattern well, so an analyst reads every draft.
+- **Results move a little between runs.** Spark's sampling depends on how the Parquet files are partitioned, so rewriting identical features moved PR-AUC from 0.269 to 0.253 (decision 59). That is about as large as the test days' own sampling uncertainty (95% interval 0.253–0.296), so differences under about 0.02 shouldn't be read as real.
 
 ## Data
 
@@ -147,7 +151,7 @@ You need JDK 17 and sbt (or IntelliJ IDEA with the Scala plugin), and about 8 GB
 
 1. Download the data into `data/raw/` (it's not committed), as [data/README.md](data/README.md) describes.
 2. `sbt test`
-3. In the sbt shell, one per line. [batch/README.md](batch/README.md) says what each program reads, writes and reports:
+3. `make reproduce` runs every batch program below in order, in one sbt session; `make results` reruns just the graph features and Stage 1, rewriting `results/stage1.json`. Or, in the sbt shell, one per line. [batch/README.md](batch/README.md) says what each program reads, writes and reports:
 
 ```
 batch/runMain aml.batch.IngestMain
@@ -172,12 +176,12 @@ monitor/runMain aml.monitor.LiveDashboard
 | Module | What's in it | Main libraries | Tests |
 |---|---|---|---|
 | [`common`](common/README.md) | Rules DSL, reasons, cases, the plain-Scala model and feature engine, IBM CSV reader | Scala parser combinators | 38 |
-| [`batch`](batch/README.md) | Ingest, features, models, checks | Spark 4.0.1 (SQL, MLlib), TableParser | 53 |
+| [`batch`](batch/README.md) | Ingest, features, models, checks | Spark 4.0.1 (SQL, MLlib), TableParser | 61 |
 | [`monitor`](monitor/README.md) | Live monitor, actors, dashboard | Akka 2.8.8 typed actors and Streams, Akka HTTP | 22 |
 
 Also: [`rules/`](rules) holds the hand-written rules and the reasons, read on every run; [`docs/`](docs/README.md) the decisions and the data dictionary.
 
-Spark and Akka live in separate modules because their dependencies clash. [docs/decisions.md](docs/decisions.md) records 58 design decisions with their evidence; [docs/data.md](docs/data.md) describes every column of the cleaned data.
+Spark and Akka live in separate modules because their dependencies clash. [docs/decisions.md](docs/decisions.md) records 63 design decisions with their evidence; [docs/data.md](docs/data.md) describes every column of the cleaned data.
 
 ## How it's built
 
@@ -187,7 +191,9 @@ Every part is one GitHub issue, built on its own branch and merged through a pul
 
 | Document | Contents |
 |---|---|
-| [Decisions](docs/decisions.md) | The 58 design decisions and findings, each with its evidence. The source for every result above |
+| [Decisions](docs/decisions.md) | The 63 design decisions and findings, each with its evidence |
+| [Results](results) | Measured results written by the runs themselves, with 95% intervals and the commit each came from |
+| [GNN baseline](gnn/README.md) | The graph neural network measured against Stage 1, and how it avoids look-ahead |
 | [Data dictionary](docs/data.md) | Every column of the cleaned data and every feature |
 | [Data download](data/README.md) | Which files to download and where to put them |
 | [Batch programs](batch/README.md) | The Spark programs in run order: what each reads, writes and reports |

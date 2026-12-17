@@ -40,6 +40,13 @@ object GraphFeatures {
       .select("account")
   }
 
+  /** Hubs found from the training days only (up to Stage1.TrainEnd), so nothing about the validation or test days
+    * shapes the features the model is scored on (decision 59). Every caller that builds features for the model uses
+    * this, so Spark and the live FeatureEngine skip exactly the same accounts.
+    */
+  def trainingHubs(txns: DataFrame): DataFrame =
+    hubs(txns.filter(to_date(col("ts")) <= to_date(lit(Stage1.TrainEnd))))
+
   /** Payments between different accounts, added up per hour: src paid dst `payments` times in that hour. */
   def edges(txns: DataFrame): DataFrame =
     txns.filter(col("senderAccount") =!= col("receiverAccount"))

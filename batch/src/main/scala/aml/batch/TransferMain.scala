@@ -76,7 +76,7 @@ object TransferMain {
     if (!done(s"$folder/features_graph")) {
       println(s"Building the graph features for $name (a few minutes)...")
       val featured = spark.read.parquet(s"$folder/features").cache()
-      GraphFeatures.withGraphFeatures(featured, GraphFeatures.hubs(featured))
+      GraphFeatures.withGraphFeatures(featured, GraphFeatures.trainingHubs(featured))
         .write.mode("overwrite").partitionBy("day").parquet(s"$folder/features_graph")
     }
 

@@ -1,0 +1,946 @@
+{
+  "run": {
+    "finishedAt": "2026-12-16T23:50:32.598789+00:00",
+    "commit": "c36a241",
+    "changedFiles": true,
+    "torch": "2.15.0",
+    "device": "mps"
+  },
+  "data": "IBM AML HI-Small",
+  "split": {
+    "train": "to 2022-09-05",
+    "validation": "2022-09-06",
+    "test": "to 2022-09-10"
+  },
+  "graph": {
+    "history": "payments in the 168 hours before each block, never the block itself",
+    "blockHours": 6,
+    "accounts": 515088
+  },
+  "settings": {
+    "epochs": 40,
+    "patience": 8,
+    "hidden": 32,
+    "layers": 2,
+    "lr": 0.005,
+    "pos_weight": 5.0,
+    "negative_fraction": 0.2,
+    "seed": 42
+  },
+  "stage1Inputs": [
+    "amountPaidUsd",
+    "senderMinutesSinceReceived",
+    "pairPayments7d",
+    "receiverRecv24hParties",
+    "senderFormats24h",
+    "amountVsSenderAverage24h",
+    "receiverSent24hCount",
+    "receiverRecv24hMaxUsd",
+    "senderCurrencies24h",
+    "senderSent24hCount",
+    "receiverRecv24hCount",
+    "senderSent24hParties",
+    "receiverSent24hUsd",
+    "receiverRecv24hUsd",
+    "reciprocal7d",
+    "receiverSent24hMaxUsd",
+    "receiverFormats24h",
+    "senderPassThrough24h",
+    "senderSent24hMaxUsd",
+    "senderRecv24hMaxUsd",
+    "senderRecv24hUsd",
+    "senderSent24hUsd",
+    "senderRecv24hCount",
+    "scatterGatherPaths7d",
+    "receiverSent24hParties",
+    "isCrossCurrency",
+    "senderRecv24hParties",
+    "isSameBank",
+    "isJustUnder10k",
+    "receiverCurrencies24h",
+    "isSelfTransfer",
+    "isBitcoin",
+    "cyclePaths7d",
+    "senderRecvOtherRail24h"
+  ],
+  "testTransactions": 1828316,
+  "models": [
+    {
+      "model": "gbt",
+      "validationPrAuc": 0.35094615123700107,
+      "testPrAuc": 0.27408306533533,
+      "testPrAuc95": {
+        "low": 0.2530278367592088,
+        "high": 0.292780448763994
+      },
+      "alertBudgets": [
+        {
+          "alertsPerDay": 25,
+          "alerts": 100,
+          "caught": 93,
+          "laundering": 1992,
+          "recall": 0.046686746987951805,
+          "precision": 0.93,
+          "precision95": {
+            "low": 0.8625032899347025,
+            "high": 0.965681175635936
+          }
+        },
+        {
+          "alertsPerDay": 50,
+          "alerts": 200,
+          "caught": 184,
+          "laundering": 1992,
+          "recall": 0.09236947791164658,
+          "precision": 0.92,
+          "precision95": {
+            "low": 0.8740095102048769,
+            "high": 0.9501598448237337
+          }
+        },
+        {
+          "alertsPerDay": 100,
+          "alerts": 400,
+          "caught": 338,
+          "laundering": 1992,
+          "recall": 0.16967871485943775,
+          "precision": 0.845,
+          "precision95": {
+            "low": 0.8062683334335345,
+            "high": 0.8771679445526859
+          }
+        },
+        {
+          "alertsPerDay": 250,
+          "alerts": 1000,
+          "caught": 477,
+          "laundering": 1992,
+          "recall": 0.2394578313253012,
+          "precision": 0.477,
+          "precision95": {
+            "low": 0.44618966977096414,
+            "high": 0.5079863675640099
+          }
+        }
+      ],
+      "launderingF1": {
+        "threshold": 0.3851611491329503,
+        "flagged": 1971,
+        "precision": 0.3039066463723998,
+        "recall": 0.30070281124497994,
+        "f1": 0.302296240222054
+      },
+      "source": "Stage1Main's saved scores"
+    },
+    {
+      "model": "mlp_features",
+      "validationPrAuc": 0.3121540131165463,
+      "testPrAuc": 0.28740025325548374,
+      "testPrAuc95": {
+        "low": 0.2669239870421188,
+        "high": 0.3081667294046921
+      },
+      "alertBudgets": [
+        {
+          "alertsPerDay": 25,
+          "alerts": 100,
+          "caught": 84,
+          "laundering": 1992,
+          "recall": 0.04216867469879518,
+          "precision": 0.84,
+          "precision95": {
+            "low": 0.7557955544110557,
+            "high": 0.8990479765052628
+          }
+        },
+        {
+          "alertsPerDay": 50,
+          "alerts": 200,
+          "caught": 172,
+          "laundering": 1992,
+          "recall": 0.08634538152610442,
+          "precision": 0.86,
+          "precision95": {
+            "low": 0.8051000619915237,
+            "high": 0.9013308137472852
+          }
+        },
+        {
+          "alertsPerDay": 100,
+          "alerts": 400,
+          "caught": 303,
+          "laundering": 1992,
+          "recall": 0.15210843373493976,
+          "precision": 0.7575,
+          "precision95": {
+            "low": 0.7131767240346103,
+            "high": 0.7969242660565541
+          }
+        },
+        {
+          "alertsPerDay": 250,
+          "alerts": 1000,
+          "caught": 520,
+          "laundering": 1992,
+          "recall": 0.26104417670682734,
+          "precision": 0.52,
+          "precision95": {
+            "low": 0.4890171561146857,
+            "high": 0.5508297679418587
+          }
+        }
+      ],
+      "launderingF1": {
+        "threshold": 0.6467735767364502,
+        "flagged": 1640,
+        "precision": 0.37926829268292683,
+        "recall": 0.31224899598393574,
+        "f1": 0.34251101321585903
+      },
+      "parameters": 17057,
+      "trainingSeconds": 24,
+      "epochs": [
+        {
+          "epoch": 1,
+          "validationPrAuc": 0.027214058991565794,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 2,
+          "validationPrAuc": 0.0854019267461143,
+          "seconds": 0.8
+        },
+        {
+          "epoch": 3,
+          "validationPrAuc": 0.08244675970489392,
+          "seconds": 0.5
+        },
+        {
+          "epoch": 4,
+          "validationPrAuc": 0.12558205734608738,
+          "seconds": 0.5
+        },
+        {
+          "epoch": 5,
+          "validationPrAuc": 0.13417701387872188,
+          "seconds": 0.8
+        },
+        {
+          "epoch": 6,
+          "validationPrAuc": 0.13712587659952585,
+          "seconds": 0.5
+        },
+        {
+          "epoch": 7,
+          "validationPrAuc": 0.13644812700650646,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 8,
+          "validationPrAuc": 0.14611858276072134,
+          "seconds": 0.5
+        },
+        {
+          "epoch": 9,
+          "validationPrAuc": 0.14740339633931343,
+          "seconds": 0.5
+        },
+        {
+          "epoch": 10,
+          "validationPrAuc": 0.18456959684741853,
+          "seconds": 0.5
+        },
+        {
+          "epoch": 11,
+          "validationPrAuc": 0.1894932334662105,
+          "seconds": 0.5
+        },
+        {
+          "epoch": 12,
+          "validationPrAuc": 0.22393159957794392,
+          "seconds": 0.5
+        },
+        {
+          "epoch": 13,
+          "validationPrAuc": 0.19113681970336496,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 14,
+          "validationPrAuc": 0.18387587697949237,
+          "seconds": 0.8
+        },
+        {
+          "epoch": 15,
+          "validationPrAuc": 0.2394160579764079,
+          "seconds": 0.5
+        },
+        {
+          "epoch": 16,
+          "validationPrAuc": 0.26698225055101754,
+          "seconds": 0.8
+        },
+        {
+          "epoch": 17,
+          "validationPrAuc": 0.2529248119951665,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 18,
+          "validationPrAuc": 0.21645918796242766,
+          "seconds": 0.5
+        },
+        {
+          "epoch": 19,
+          "validationPrAuc": 0.2628213434123952,
+          "seconds": 0.5
+        },
+        {
+          "epoch": 20,
+          "validationPrAuc": 0.23198440739623555,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 21,
+          "validationPrAuc": 0.24161926740473727,
+          "seconds": 0.5
+        },
+        {
+          "epoch": 22,
+          "validationPrAuc": 0.2560521083636742,
+          "seconds": 0.5
+        },
+        {
+          "epoch": 23,
+          "validationPrAuc": 0.2860752437924971,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 24,
+          "validationPrAuc": 0.27762056747475944,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 25,
+          "validationPrAuc": 0.2769331414489201,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 26,
+          "validationPrAuc": 0.2756146960201954,
+          "seconds": 0.7
+        },
+        {
+          "epoch": 27,
+          "validationPrAuc": 0.27186063248296494,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 28,
+          "validationPrAuc": 0.30947494119568525,
+          "seconds": 0.5
+        },
+        {
+          "epoch": 29,
+          "validationPrAuc": 0.2709083558477989,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 30,
+          "validationPrAuc": 0.23962528161772306,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 31,
+          "validationPrAuc": 0.2323292919734821,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 32,
+          "validationPrAuc": 0.27774739815856253,
+          "seconds": 0.7
+        },
+        {
+          "epoch": 33,
+          "validationPrAuc": 0.2538824749961382,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 34,
+          "validationPrAuc": 0.2809237718143848,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 35,
+          "validationPrAuc": 0.31113340949456497,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 36,
+          "validationPrAuc": 0.28408723968238264,
+          "seconds": 0.9
+        },
+        {
+          "epoch": 37,
+          "validationPrAuc": 0.2975119256572607,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 38,
+          "validationPrAuc": 0.29434933621350634,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 39,
+          "validationPrAuc": 0.30896287192722255,
+          "seconds": 0.6
+        },
+        {
+          "epoch": 40,
+          "validationPrAuc": 0.3121540131165463,
+          "seconds": 0.6
+        }
+      ]
+    },
+    {
+      "model": "gnn_raw",
+      "validationPrAuc": 0.21620553560344963,
+      "testPrAuc": 0.1690252896411054,
+      "testPrAuc95": {
+        "low": 0.15403723032803168,
+        "high": 0.18578922192213984
+      },
+      "alertBudgets": [
+        {
+          "alertsPerDay": 25,
+          "alerts": 100,
+          "caught": 81,
+          "laundering": 1992,
+          "recall": 0.04066265060240964,
+          "precision": 0.81,
+          "precision95": {
+            "low": 0.7222097592919214,
+            "high": 0.8748534600729574
+          }
+        },
+        {
+          "alertsPerDay": 50,
+          "alerts": 200,
+          "caught": 121,
+          "laundering": 1992,
+          "recall": 0.0607429718875502,
+          "precision": 0.605,
+          "precision95": {
+            "low": 0.5358822087449843,
+            "high": 0.6701601300121683
+          }
+        },
+        {
+          "alertsPerDay": 100,
+          "alerts": 400,
+          "caught": 184,
+          "laundering": 1992,
+          "recall": 0.09236947791164658,
+          "precision": 0.46,
+          "precision95": {
+            "low": 0.4117689359158348,
+            "high": 0.5089920753321397
+          }
+        },
+        {
+          "alertsPerDay": 250,
+          "alerts": 1000,
+          "caught": 332,
+          "laundering": 1992,
+          "recall": 0.16666666666666666,
+          "precision": 0.332,
+          "precision95": {
+            "low": 0.3035031247681872,
+            "high": 0.3617827131568402
+          }
+        }
+      ],
+      "launderingF1": {
+        "threshold": 0.8142890334129333,
+        "flagged": 2115,
+        "precision": 0.23735224586288417,
+        "recall": 0.2520080321285141,
+        "f1": 0.24446067689310932
+      },
+      "parameters": 18977,
+      "trainingSeconds": 807,
+      "epochs": [
+        {
+          "epoch": 1,
+          "validationPrAuc": 0.02004827893776356,
+          "seconds": 18.2
+        },
+        {
+          "epoch": 2,
+          "validationPrAuc": 0.0291867248541259,
+          "seconds": 17.7
+        },
+        {
+          "epoch": 3,
+          "validationPrAuc": 0.03237772798347365,
+          "seconds": 16.9
+        },
+        {
+          "epoch": 4,
+          "validationPrAuc": 0.035267838809374105,
+          "seconds": 17.1
+        },
+        {
+          "epoch": 5,
+          "validationPrAuc": 0.0377588275858409,
+          "seconds": 18.1
+        },
+        {
+          "epoch": 6,
+          "validationPrAuc": 0.04811078561042096,
+          "seconds": 17.2
+        },
+        {
+          "epoch": 7,
+          "validationPrAuc": 0.053638680772275286,
+          "seconds": 17.9
+        },
+        {
+          "epoch": 8,
+          "validationPrAuc": 0.04056992607827276,
+          "seconds": 17.7
+        },
+        {
+          "epoch": 9,
+          "validationPrAuc": 0.049360597848168,
+          "seconds": 18.4
+        },
+        {
+          "epoch": 10,
+          "validationPrAuc": 0.054098278632967206,
+          "seconds": 20.0
+        },
+        {
+          "epoch": 11,
+          "validationPrAuc": 0.03884195322865773,
+          "seconds": 20.2
+        },
+        {
+          "epoch": 12,
+          "validationPrAuc": 0.04592570613256818,
+          "seconds": 19.7
+        },
+        {
+          "epoch": 13,
+          "validationPrAuc": 0.05358091425980502,
+          "seconds": 19.8
+        },
+        {
+          "epoch": 14,
+          "validationPrAuc": 0.05990780596291171,
+          "seconds": 22.1
+        },
+        {
+          "epoch": 15,
+          "validationPrAuc": 0.06743044633018898,
+          "seconds": 21.1
+        },
+        {
+          "epoch": 16,
+          "validationPrAuc": 0.06693952820628854,
+          "seconds": 27.3
+        },
+        {
+          "epoch": 17,
+          "validationPrAuc": 0.07109258835400065,
+          "seconds": 21.4
+        },
+        {
+          "epoch": 18,
+          "validationPrAuc": 0.06884563141322252,
+          "seconds": 19.9
+        },
+        {
+          "epoch": 19,
+          "validationPrAuc": 0.06969317333867218,
+          "seconds": 20.1
+        },
+        {
+          "epoch": 20,
+          "validationPrAuc": 0.08631541304245491,
+          "seconds": 18.8
+        },
+        {
+          "epoch": 21,
+          "validationPrAuc": 0.08018713587575868,
+          "seconds": 19.1
+        },
+        {
+          "epoch": 22,
+          "validationPrAuc": 0.07583380282793634,
+          "seconds": 19.8
+        },
+        {
+          "epoch": 23,
+          "validationPrAuc": 0.08180228571299591,
+          "seconds": 22.4
+        },
+        {
+          "epoch": 24,
+          "validationPrAuc": 0.09484818665060898,
+          "seconds": 18.1
+        },
+        {
+          "epoch": 25,
+          "validationPrAuc": 0.11127075764736487,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 26,
+          "validationPrAuc": 0.11489109501967235,
+          "seconds": 18.1
+        },
+        {
+          "epoch": 27,
+          "validationPrAuc": 0.10583109764398813,
+          "seconds": 19.5
+        },
+        {
+          "epoch": 28,
+          "validationPrAuc": 0.10437167190685036,
+          "seconds": 21.3
+        },
+        {
+          "epoch": 29,
+          "validationPrAuc": 0.13213007754218006,
+          "seconds": 19.6
+        },
+        {
+          "epoch": 30,
+          "validationPrAuc": 0.13380910796739348,
+          "seconds": 20.9
+        },
+        {
+          "epoch": 31,
+          "validationPrAuc": 0.14812558270813164,
+          "seconds": 21.6
+        },
+        {
+          "epoch": 32,
+          "validationPrAuc": 0.14502660926145342,
+          "seconds": 20.2
+        },
+        {
+          "epoch": 33,
+          "validationPrAuc": 0.17047174235947674,
+          "seconds": 20.3
+        },
+        {
+          "epoch": 34,
+          "validationPrAuc": 0.1800238476866407,
+          "seconds": 20.3
+        },
+        {
+          "epoch": 35,
+          "validationPrAuc": 0.17471389370715157,
+          "seconds": 19.6
+        },
+        {
+          "epoch": 36,
+          "validationPrAuc": 0.19675319889413306,
+          "seconds": 20.5
+        },
+        {
+          "epoch": 37,
+          "validationPrAuc": 0.1981602081499481,
+          "seconds": 24.5
+        },
+        {
+          "epoch": 38,
+          "validationPrAuc": 0.19021639185861944,
+          "seconds": 21.8
+        },
+        {
+          "epoch": 39,
+          "validationPrAuc": 0.17807735082829593,
+          "seconds": 22.4
+        },
+        {
+          "epoch": 40,
+          "validationPrAuc": 0.21620553510556967,
+          "seconds": 29.0
+        }
+      ]
+    },
+    {
+      "model": "gnn_features",
+      "validationPrAuc": 0.4101656418423603,
+      "testPrAuc": 0.3192498792402138,
+      "testPrAuc95": {
+        "low": 0.29778682218073654,
+        "high": 0.3408037008862164
+      },
+      "alertBudgets": [
+        {
+          "alertsPerDay": 25,
+          "alerts": 100,
+          "caught": 95,
+          "laundering": 1992,
+          "recall": 0.04769076305220884,
+          "precision": 0.95,
+          "precision95": {
+            "low": 0.8882480347279118,
+            "high": 0.9784566385436864
+          }
+        },
+        {
+          "alertsPerDay": 50,
+          "alerts": 200,
+          "caught": 183,
+          "laundering": 1992,
+          "recall": 0.09186746987951808,
+          "precision": 0.915,
+          "precision95": {
+            "low": 0.8681031145576462,
+            "high": 0.9462547005301477
+          }
+        },
+        {
+          "alertsPerDay": 100,
+          "alerts": 400,
+          "caught": 321,
+          "laundering": 1992,
+          "recall": 0.16114457831325302,
+          "precision": 0.8025,
+          "precision95": {
+            "low": 0.7606869088608799,
+            "high": 0.8385579435763133
+          }
+        },
+        {
+          "alertsPerDay": 250,
+          "alerts": 1000,
+          "caught": 566,
+          "laundering": 1992,
+          "recall": 0.28413654618473894,
+          "precision": 0.566,
+          "precision95": {
+            "low": 0.5350860732775359,
+            "high": 0.5964087761090605
+          }
+        }
+      ],
+      "launderingF1": {
+        "threshold": 0.8969280123710632,
+        "flagged": 2646,
+        "precision": 0.2785336356764928,
+        "recall": 0.36997991967871485,
+        "f1": 0.3178094006037085
+      },
+      "parameters": 21153,
+      "trainingSeconds": 2969,
+      "epochs": [
+        {
+          "epoch": 1,
+          "validationPrAuc": 0.09889953494043113,
+          "seconds": 69.6
+        },
+        {
+          "epoch": 2,
+          "validationPrAuc": 0.08767133571642302,
+          "seconds": 58.5
+        },
+        {
+          "epoch": 3,
+          "validationPrAuc": 0.08258968800504765,
+          "seconds": 44.2
+        },
+        {
+          "epoch": 4,
+          "validationPrAuc": 0.1169187635928413,
+          "seconds": 73.9
+        },
+        {
+          "epoch": 5,
+          "validationPrAuc": 0.13544102597778723,
+          "seconds": 72.5
+        },
+        {
+          "epoch": 6,
+          "validationPrAuc": 0.1487961872409198,
+          "seconds": 100.1
+        },
+        {
+          "epoch": 7,
+          "validationPrAuc": 0.1490398235260109,
+          "seconds": 79.4
+        },
+        {
+          "epoch": 8,
+          "validationPrAuc": 0.1708926201397428,
+          "seconds": 71.4
+        },
+        {
+          "epoch": 9,
+          "validationPrAuc": 0.19497213407396674,
+          "seconds": 86.4
+        },
+        {
+          "epoch": 10,
+          "validationPrAuc": 0.1926832714311154,
+          "seconds": 75.8
+        },
+        {
+          "epoch": 11,
+          "validationPrAuc": 0.27406775158090324,
+          "seconds": 91.2
+        },
+        {
+          "epoch": 12,
+          "validationPrAuc": 0.21754894843938966,
+          "seconds": 97.8
+        },
+        {
+          "epoch": 13,
+          "validationPrAuc": 0.21518724607914114,
+          "seconds": 88.9
+        },
+        {
+          "epoch": 14,
+          "validationPrAuc": 0.20212367513616245,
+          "seconds": 60.7
+        },
+        {
+          "epoch": 15,
+          "validationPrAuc": 0.26392564212773323,
+          "seconds": 63.8
+        },
+        {
+          "epoch": 16,
+          "validationPrAuc": 0.2829262769224931,
+          "seconds": 69.5
+        },
+        {
+          "epoch": 17,
+          "validationPrAuc": 0.28082900622303353,
+          "seconds": 74.7
+        },
+        {
+          "epoch": 18,
+          "validationPrAuc": 0.27907674131469307,
+          "seconds": 80.4
+        },
+        {
+          "epoch": 19,
+          "validationPrAuc": 0.28158538076709116,
+          "seconds": 59.1
+        },
+        {
+          "epoch": 20,
+          "validationPrAuc": 0.2325090951342007,
+          "seconds": 38.4
+        },
+        {
+          "epoch": 21,
+          "validationPrAuc": 0.2627915537235216,
+          "seconds": 52.4
+        },
+        {
+          "epoch": 22,
+          "validationPrAuc": 0.3127219082728805,
+          "seconds": 65.8
+        },
+        {
+          "epoch": 23,
+          "validationPrAuc": 0.3138900648037795,
+          "seconds": 71.0
+        },
+        {
+          "epoch": 24,
+          "validationPrAuc": 0.3444405070342715,
+          "seconds": 78.0
+        },
+        {
+          "epoch": 25,
+          "validationPrAuc": 0.3572631788321143,
+          "seconds": 75.4
+        },
+        {
+          "epoch": 26,
+          "validationPrAuc": 0.34610047992607795,
+          "seconds": 41.0
+        },
+        {
+          "epoch": 27,
+          "validationPrAuc": 0.3612807863797115,
+          "seconds": 75.1
+        },
+        {
+          "epoch": 28,
+          "validationPrAuc": 0.36068083436609405,
+          "seconds": 73.2
+        },
+        {
+          "epoch": 29,
+          "validationPrAuc": 0.36186363698082097,
+          "seconds": 64.4
+        },
+        {
+          "epoch": 30,
+          "validationPrAuc": 0.3679495459238394,
+          "seconds": 59.3
+        },
+        {
+          "epoch": 31,
+          "validationPrAuc": 0.36053987740947024,
+          "seconds": 81.6
+        },
+        {
+          "epoch": 32,
+          "validationPrAuc": 0.34759759142810726,
+          "seconds": 74.6
+        },
+        {
+          "epoch": 33,
+          "validationPrAuc": 0.37287042123256114,
+          "seconds": 85.7
+        },
+        {
+          "epoch": 34,
+          "validationPrAuc": 0.398855762586457,
+          "seconds": 67.1
+        },
+        {
+          "epoch": 35,
+          "validationPrAuc": 0.40770187877024533,
+          "seconds": 77.1
+        },
+        {
+          "epoch": 36,
+          "validationPrAuc": 0.395979908296354,
+          "seconds": 107.6
+        },
+        {
+          "epoch": 37,
+          "validationPrAuc": 0.4101656418423603,
+          "seconds": 96.6
+        },
+        {
+          "epoch": 38,
+          "validationPrAuc": 0.39130206620552527,
+          "seconds": 75.5
+        },
+        {
+          "epoch": 39,
+          "validationPrAuc": 0.40533896013744297,
+          "seconds": 87.1
+        },
+        {
+          "epoch": 40,
+          "validationPrAuc": 0.4089725476324902,
+          "seconds": 103.6
+        }
+      ]
+    }
+  ]
+}

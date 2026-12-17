@@ -13,7 +13,7 @@ Programs further down read what the earlier ones wrote. The first six are all th
 | 1 | `IngestMain` | `data/raw/HI-Small_Trans.csv`, `HI-Small_Patterns.txt` | `data/clean/txns`, `data/clean/usd_rates` | Rows read and rejected (5,078,345 and 0), labels, schemes, exchange rates worked out from the data |
 | 2 | `FeaturesMain` | `data/clean/txns` | `data/clean/features` | 29 account and payment features, each checked, laundering against normal |
 | 3 | `GraphFeaturesMain` | `data/clean/features` | `data/clean/features_graph` | Loops, reciprocal payments and go-betweens, how often each appears per scheme |
-| 4 | `Stage1Main` | `data/clean/features_graph` | `data/models/stage1`, `data/clean/scores` | PR-AUC of logistic regression and two GBT models; alerts at daily budgets; the model against simple rules; feature importances |
+| 4 | `Stage1Main` | `data/clean/features_graph` | `data/models/stage1`, `data/clean/scores` | PR-AUC of logistic regression and two GBT models; alerts at daily budgets; the model against simple rules; feature importances. Saved, with 95% intervals, to `results/stage1.json` |
 | 5 | `ModelExportMain` | `data/models/stage1` | `data/models/stage1-trees.txt` | Plain-Scala scores against Spark's (identical to 4.44e-16), time per payment |
 | 6 | `ReplayExportMain [dataset]` | `features_graph`, the trees, `rules/reasons.rules` | `data/replay/<dataset>`, `data/models/monitor-settings.txt` | The alert threshold (about 100 alerts a day) and the reasons kept |
 | 7 | `RulesMain [file]` | `rules/aml.rules`, scores | | Each hand-written rule on the test days, against the model at the same alert count, and whether 2× is possible at all |
@@ -48,6 +48,7 @@ By time, never at random, so the model is always judged on days after the ones i
 | `Ingest.scala`, `Labels.scala`, `Patterns.scala`, `Rates.scala` | Reading IBM's files with an explicit schema, attaching schemes, exchange rates |
 | `Features.scala`, `TransactionFeatures.scala`, `GraphFeatures.scala` | The 34 features, each using only earlier hours |
 | `Stage1.scala`, `Stage2.scala` | Model pipelines, PR-AUC, alert budgets |
+| `Confidence.scala`, `Results.scala` | Exact PR-AUC, bootstrap and Wilson intervals; writing results to `results/*.json` |
 | `RuleColumns.scala` | The rules DSL from `common`, turned into Spark columns |
 | `AnalystHours.scala` | Analyst hours needed to find the same laundering as each rule |
 | `ModelExport.scala` | Writing the GBT trees as text, for the plain-Scala model |
@@ -55,4 +56,4 @@ By time, never at random, so the model is always judged on days after the ones i
 
 ## Tests
 
-`sbt batch/test` runs 53 tests on small hand-made samples in `src/test/resources`, with a local Spark session; no download needed.
+`sbt batch/test` runs 62 tests on small hand-made samples in `src/test/resources`, with a local Spark session; no download needed.
