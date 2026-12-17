@@ -1,0 +1,20 @@
+[project]
+name = "aml-gnn"
+version = "0.1.0"
+description = "A graph neural network baseline for the AML Stage 1 model"
+requires-python = ">=3.11"
+dependencies = ["torch>=2.5", "numpy>=2.0", "pyarrow>=17"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["aml_gnn"]

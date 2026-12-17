@@ -68,6 +68,18 @@ class GraphFeaturesSpec extends AnyFlatSpec with Matchers with BeforeAndAfterAll
     feature(result, "cyclePaths7d")(("12:00", "S")) shouldBe 0L   // R -> H -> S runs through a hub
   }
 
+  it should "find hubs from the training days only, never from later days" in {
+    val session = spark
+    import session.implicits._
+    val early = (1 to 101).map(i => ("2022-09-02 09:00", "EARLY", s"C$i"))   // a hub during training
+    val late  = (1 to 101).map(i => ("2022-09-08 09:00", "LATE", s"D$i"))    // only becomes a hub on a test day
+    val input = (early ++ late).toDF("time", "senderAccount", "receiverAccount")
+      .withColumn("ts", to_timestamp(col("time"), "yyyy-MM-dd HH:mm"))
+
+    GraphFeatures.hubs(input).collect().map(_.getString(0)).sorted shouldBe Array("EARLY", "LATE")
+    GraphFeatures.trainingHubs(input).collect().map(_.getString(0)) shouldBe Array("EARLY")
+  }
+
   it should "count receipts through the other rail, and flag Bitcoin payments" in {
     val result = graph(txns(
       ("10:00", "W", "S", "Bitcoin"),

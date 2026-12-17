@@ -1,0 +1,334 @@
+{
+  "run": {
+    "finishedAt": "2026-12-16T22:27:12.146979Z",
+    "commit": "c36a241",
+    "changedFiles": true,
+    "spark": "4.0.1"
+  },
+  "data": "IBM AML HI-Small",
+  "split": {
+    "train": "to 2022-09-05",
+    "validation": "2022-09-06",
+    "test": "to 2022-09-10",
+    "tail": "after the test days, reported apart"
+  },
+  "hubs": "found from the training days only (to 2022-09-05), decision 59",
+  "periods": {
+    "train": {
+      "transactions": 2766832,
+      "laundering": 1999
+    },
+    "validation": {
+      "transactions": 482089,
+      "laundering": 531
+    },
+    "test": {
+      "transactions": 1828316,
+      "laundering": 1992
+    },
+    "tail": {
+      "transactions": 1108,
+      "laundering": 655
+    }
+  },
+  "trainingSampleRows": 554820,
+  "models": [
+    {
+      "model": "Logistic regression",
+      "validationPrAuc": 0.103201,
+      "testPrAuc": 0.0982538
+    },
+    {
+      "model": "GBT, with hourOfDay",
+      "validationPrAuc": 0.332135,
+      "testPrAuc": 0.290175
+    },
+    {
+      "model": "GBT, without hourOfDay",
+      "validationPrAuc": 0.350557,
+      "testPrAuc": 0.269126
+    }
+  ],
+  "chosen": "GBT, without hourOfDay",
+  "test": {
+    "prAuc": 0.274083,
+    "prAuc95": {
+      "low": 0.252532,
+      "high": 0.29612
+    },
+    "prAucSparkBinned": 0.269126,
+    "randomPrAuc": 0.00108953,
+    "transactions": 1828316,
+    "alertBudgets": [
+      {
+        "alertsPerDay": 25,
+        "alerts": 100,
+        "caught": 93,
+        "laundering": 1992,
+        "recall": 0.0466867,
+        "precision": 0.93,
+        "precision95": {
+          "low": 0.862503,
+          "high": 0.965681
+        },
+        "accountAlerts": 100,
+        "accountPrecision": 0.95,
+        "accountPrecision95": {
+          "low": 0.888248,
+          "high": 0.978457
+        },
+        "launderingCoveredByAccounts": 0.0983936
+      },
+      {
+        "alertsPerDay": 50,
+        "alerts": 200,
+        "caught": 184,
+        "laundering": 1992,
+        "recall": 0.0923695,
+        "precision": 0.92,
+        "precision95": {
+          "low": 0.87401,
+          "high": 0.95016
+        },
+        "accountAlerts": 200,
+        "accountPrecision": 0.905,
+        "accountPrecision95": {
+          "low": 0.856397,
+          "high": 0.938337
+        },
+        "launderingCoveredByAccounts": 0.223394
+      },
+      {
+        "alertsPerDay": 100,
+        "alerts": 400,
+        "caught": 338,
+        "laundering": 1992,
+        "recall": 0.169679,
+        "precision": 0.845,
+        "precision95": {
+          "low": 0.806268,
+          "high": 0.877168
+        },
+        "accountAlerts": 400,
+        "accountPrecision": 0.72,
+        "accountPrecision95": {
+          "low": 0.674065,
+          "high": 0.761749
+        },
+        "launderingCoveredByAccounts": 0.343876
+      },
+      {
+        "alertsPerDay": 250,
+        "alerts": 1000,
+        "caught": 477,
+        "laundering": 1992,
+        "recall": 0.239458,
+        "precision": 0.477,
+        "precision95": {
+          "low": 0.44619,
+          "high": 0.507986
+        },
+        "accountAlerts": 1000,
+        "accountPrecision": 0.528,
+        "accountPrecision95": {
+          "low": 0.49701,
+          "high": 0.558775
+        },
+        "launderingCoveredByAccounts": 0.47992
+      }
+    ]
+  },
+  "tailPrAuc": 0.928929,
+  "rulesAtEqualAlerts": [
+    {
+      "rule": "New payee, receiver sent nothing in 24h",
+      "alerts": 110768,
+      "ruleRecall": 0.52008,
+      "modelRecall": 0.86998,
+      "rulePrecision": 0.00935288,
+      "modelPrecision": 0.0156453
+    },
+    {
+      "rule": "New payee and over $5,000",
+      "alerts": 27847,
+      "ruleRecall": 0.466867,
+      "modelRecall": 0.661145,
+      "rulePrecision": 0.0333968,
+      "modelPrecision": 0.0472941
+    },
+    {
+      "rule": "A network shape: loop or go-between",
+      "alerts": 4071,
+      "ruleRecall": 0.126506,
+      "modelRecall": 0.388554,
+      "rulePrecision": 0.0619013,
+      "modelPrecision": 0.190125
+    }
+  ],
+  "importances": [
+    {
+      "input": "amountPaidUsd",
+      "importance": 0.198393
+    },
+    {
+      "input": "senderMinutesSinceReceived",
+      "importance": 0.122896
+    },
+    {
+      "input": "pairPayments7d",
+      "importance": 0.0790277
+    },
+    {
+      "input": "format=ACH",
+      "importance": 0.0676652
+    },
+    {
+      "input": "receiverRecv24hParties",
+      "importance": 0.0515526
+    },
+    {
+      "input": "senderFormats24h",
+      "importance": 0.0336455
+    },
+    {
+      "input": "amountVsSenderAverage24h",
+      "importance": 0.0300984
+    },
+    {
+      "input": "receiverSent24hCount",
+      "importance": 0.029483
+    },
+    {
+      "input": "receiverRecv24hMaxUsd",
+      "importance": 0.0293156
+    },
+    {
+      "input": "senderCurrencies24h",
+      "importance": 0.0283317
+    },
+    {
+      "input": "senderSent24hCount",
+      "importance": 0.027146
+    },
+    {
+      "input": "receiverRecv24hCount",
+      "importance": 0.0264676
+    },
+    {
+      "input": "senderSent24hParties",
+      "importance": 0.0251999
+    },
+    {
+      "input": "receiverSent24hUsd",
+      "importance": 0.0222628
+    },
+    {
+      "input": "receiverRecv24hUsd",
+      "importance": 0.0216257
+    },
+    {
+      "input": "reciprocal7d",
+      "importance": 0.0208568
+    },
+    {
+      "input": "receiverSent24hMaxUsd",
+      "importance": 0.0205198
+    },
+    {
+      "input": "receiverFormats24h",
+      "importance": 0.0196339
+    },
+    {
+      "input": "senderPassThrough24h",
+      "importance": 0.0193299
+    },
+    {
+      "input": "senderSent24hMaxUsd",
+      "importance": 0.0188709
+    },
+    {
+      "input": "senderRecv24hMaxUsd",
+      "importance": 0.0165856
+    },
+    {
+      "input": "senderRecv24hUsd",
+      "importance": 0.0159979
+    },
+    {
+      "input": "senderSent24hUsd",
+      "importance": 0.0143847
+    },
+    {
+      "input": "senderRecv24hCount",
+      "importance": 0.0123985
+    },
+    {
+      "input": "scatterGatherPaths7d",
+      "importance": 0.00944083
+    },
+    {
+      "input": "receiverSent24hParties",
+      "importance": 0.00875382
+    },
+    {
+      "input": "isCrossCurrency",
+      "importance": 0.00791439
+    },
+    {
+      "input": "senderRecv24hParties",
+      "importance": 0.0049813
+    },
+    {
+      "input": "isSameBank",
+      "importance": 0.00376014
+    },
+    {
+      "input": "isJustUnder10k",
+      "importance": 0.00299984
+    },
+    {
+      "input": "receiverCurrencies24h",
+      "importance": 0.00299271
+    },
+    {
+      "input": "format=Cheque",
+      "importance": 0.00250153
+    },
+    {
+      "input": "isSelfTransfer",
+      "importance": 0.00150299
+    },
+    {
+      "input": "format=Cash",
+      "importance": 0.00146632
+    },
+    {
+      "input": "format=Credit Card",
+      "importance": 0.00142147
+    },
+    {
+      "input": "isBitcoin",
+      "importance": 0.000573982
+    },
+    {
+      "input": "format=Bitcoin",
+      "importance": 0.00000234441
+    },
+    {
+      "input": "cyclePaths7d",
+      "importance": 0
+    },
+    {
+      "input": "senderRecvOtherRail24h",
+      "importance": 0
+    },
+    {
+      "input": "format=Reinvestment",
+      "importance": 0
+    },
+    {
+      "input": "format=Wire",
+      "importance": 0
+    }
+  ]
+}

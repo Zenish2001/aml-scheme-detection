@@ -17,7 +17,7 @@ object Stage1Diagnose {
 
     try {
       val features = spark.read.parquet(Stage1Main.GraphFolder)
-      val hubs     = GraphFeatures.hubs(features).cache()
+      val hubs     = GraphFeatures.trainingHubs(features).cache()
       val scores   = spark.read.parquet(Stage1Main.ScoresFolder).filter(col("period") === "test").select("txnId", "score")
       val scored   = scores.join(features, Seq("txnId"))
         .join(hubs.withColumn("senderIsHub", lit(1)).withColumnRenamed("account", "senderAccount"), Seq("senderAccount"), "left")

@@ -18,3 +18,19 @@ jobs:
       - uses: sbt/setup-sbt@v1
       - name: Compile and run every module's tests
         run: sbt -v test
+
+  gnn:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install CPU-only PyTorch and the GNN module
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e "gnn[test]"
+      - name: Run the GNN module's tests
+        working-directory: gnn
+        run: python -m pytest -q
