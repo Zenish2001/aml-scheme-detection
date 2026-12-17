@@ -41,7 +41,7 @@ Then open http://127.0.0.1:8090.
 |---|---|
 | Precision of the top 100 alerts a day | **84.5%** (95% interval 80.6–87.7%; 82–87% on every single day) |
 | PR-AUC | **0.274** (95% interval 0.253–0.296; random guessing: 0.001) |
-| Graph neural network (GNN) on the same days | PR-AUC **0.319** (0.298–0.341), but 80.2% precision at 100 alerts a day, against 84.5% for the trees (decision 61) |
+| Graph neural network (GNN) on the same days | PR-AUC 0.296 ± 0.028 over 5 seeds, against 0.274 for the trees, but no better than the same network without the graph (0.311); 79.8% precision at 100 alerts a day against the trees' 84.5% (decisions 61, 63) |
 | Live monitor | **150,535 payments/s**, **2.8 µs** per decision (4.2 µs at the 99th percentile) |
 | Live alerts | 83 a day, **88.7%** real laundering, grouped into 89 cases |
 | Analyst hours against the rules | **64–96% fewer** hours to find the same laundering |

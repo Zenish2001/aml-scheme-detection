@@ -1,0 +1,869 @@
+{
+  "run": {
+    "finishedAt": "2026-12-17T06:51:04.124092+00:00",
+    "commit": "0fcf92b",
+    "changedFiles": false,
+    "torch": "2.15.0",
+    "device": "mps"
+  },
+  "question": "does gnn_features beat Stage 1's trees on other random starts, compared on the same resampled payments?",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "settings": {
+    "epochs": 80,
+    "patience": 8,
+    "hidden": 32,
+    "layers": 2,
+    "lr": 0.005,
+    "pos_weight": 5.0,
+    "negative_fraction": 0.2
+  },
+  "gbt": {
+    "testPrAuc": 0.27408306533533
+  },
+  "summary": {
+    "gnn_features": {
+      "testPrAuc": {
+        "mean": 0.2959605432993159,
+        "sd": 0.02762381516131148,
+        "min": 0.26000686497389564,
+        "max": 0.3311897938140911
+      },
+      "minusGbt": {
+        "mean": 0.021877477963985925,
+        "sd": 0.02762381516131148,
+        "min": -0.014076200361434366,
+        "max": 0.05710672847876108
+      },
+      "seedsAheadOfGbtWith95": 3,
+      "seedsBehindGbtWith95": 0,
+      "precisionAt100": {
+        "mean": 0.7975,
+        "sd": 0.03499999999999998,
+        "min": 0.75,
+        "max": 0.835
+      },
+      "epochCapReached": 0
+    },
+    "mlp_features": {
+      "testPrAuc": {
+        "mean": 0.3106974644426006,
+        "sd": 0.026560140647554697,
+        "min": 0.27802143798490836,
+        "max": 0.34568121660453877
+      },
+      "minusGbt": {
+        "mean": 0.0366143991072706,
+        "sd": 0.026560140647554697,
+        "min": 0.003938372649578359,
+        "max": 0.07159815126920877
+      },
+      "seedsAheadOfGbtWith95": 4,
+      "seedsBehindGbtWith95": 0,
+      "precisionAt100": {
+        "mean": 0.822,
+        "sd": 0.06313180656372824,
+        "min": 0.76,
+        "max": 0.8975
+      },
+      "epochCapReached": 0
+    }
+  },
+  "runs": [
+    {
+      "model": "gnn_features",
+      "validationPrAuc": 0.41615810231496975,
+      "testPrAuc": 0.27761585602618427,
+      "testPrAuc95": {
+        "low": 0.2578143279447956,
+        "high": 0.29679651488354475
+      },
+      "alertBudgets": [
+        {
+          "alertsPerDay": 25,
+          "alerts": 100,
+          "caught": 89,
+          "laundering": 1992,
+          "recall": 0.04467871485943775,
+          "precision": 0.89,
+          "precision95": {
+            "low": 0.8136853697209698,
+            "high": 0.9374586804477487
+          }
+        },
+        {
+          "alertsPerDay": 50,
+          "alerts": 200,
+          "caught": 176,
+          "laundering": 1992,
+          "recall": 0.08835341365461848,
+          "precision": 0.88,
+          "precision95": {
+            "low": 0.8276563857409517,
+            "high": 0.9180206497611246
+          }
+        },
+        {
+          "alertsPerDay": 100,
+          "alerts": 400,
+          "caught": 309,
+          "laundering": 1992,
+          "recall": 0.15512048192771086,
+          "precision": 0.7725,
+          "precision95": {
+            "low": 0.7289382239883379,
+            "high": 0.8108773868848361
+          }
+        },
+        {
+          "alertsPerDay": 250,
+          "alerts": 1000,
+          "caught": 558,
+          "laundering": 1992,
+          "recall": 0.28012048192771083,
+          "precision": 0.558,
+          "precision95": {
+            "low": 0.5270550806162058,
+            "high": 0.588500999147773
+          }
+        }
+      ],
+      "launderingF1": {
+        "threshold": 0.7778029441833496,
+        "flagged": 4748,
+        "precision": 0.19271272114574559,
+        "recall": 0.45933734939759036,
+        "f1": 0.271513353115727
+      },
+      "seed": 1,
+      "trainingSeconds": 815,
+      "epochsRun": 40,
+      "bestEpoch": 32,
+      "vsGbt": {
+        "difference": 0.0035327906908542706,
+        "low": -0.014341959653835902,
+        "high": 0.02124715108242681,
+        "shareAhead": 0.65
+      },
+      "vsMlpFeatures": {
+        "difference": -0.03613119670095477,
+        "low": -0.05274990681461108,
+        "high": -0.02194269416064923,
+        "shareAhead": 0.0
+      }
+    },
+    {
+      "model": "mlp_features",
+      "validationPrAuc": 0.33714073838809755,
+      "testPrAuc": 0.31374705272713904,
+      "testPrAuc95": {
+        "low": 0.28827211432994865,
+        "high": 0.33295969616765875
+      },
+      "alertBudgets": [
+        {
+          "alertsPerDay": 25,
+          "alerts": 100,
+          "caught": 98,
+          "laundering": 1992,
+          "recall": 0.04919678714859438,
+          "precision": 0.98,
+          "precision95": {
+            "low": 0.9299868370580063,
+            "high": 0.9944981477650318
+          }
+        },
+        {
+          "alertsPerDay": 50,
+          "alerts": 200,
+          "caught": 192,
+          "laundering": 1992,
+          "recall": 0.0963855421686747,
+          "precision": 0.96,
+          "precision95": {
+            "low": 0.9230670617058012,
+            "high": 0.9795946128493436
+          }
+        },
+        {
+          "alertsPerDay": 100,
+          "alerts": 400,
+          "caught": 326,
+          "laundering": 1992,
+          "recall": 0.1636546184738956,
+          "precision": 0.815,
+          "precision95": {
+            "low": 0.7740134235872639,
+            "high": 0.8499936128349371
+          }
+        },
+        {
+          "alertsPerDay": 250,
+          "alerts": 1000,
+          "caught": 523,
+          "laundering": 1992,
+          "recall": 0.26255020080321284,
+          "precision": 0.523,
+          "precision95": {
+            "low": 0.49201363243599017,
+            "high": 0.5538103302290359
+          }
+        }
+      ],
+      "launderingF1": {
+        "threshold": 0.6818318367004395,
+        "flagged": 1510,
+        "precision": 0.3973509933774834,
+        "recall": 0.30120481927710846,
+        "f1": 0.34266133637921187
+      },
+      "seed": 1,
+      "trainingSeconds": 51,
+      "epochsRun": 45,
+      "bestEpoch": 37,
+      "vsGbt": {
+        "difference": 0.03966398739180904,
+        "low": 0.028384250703247023,
+        "high": 0.05479642477051574,
+        "shareAhead": 1.0
+      }
+    },
+    {
+      "model": "gnn_features",
+      "validationPrAuc": 0.44654411783621717,
+      "testPrAuc": 0.30518651283393144,
+      "testPrAuc95": {
+        "low": 0.2833339913313456,
+        "high": 0.32486879134069624
+      },
+      "alertBudgets": [
+        {
+          "alertsPerDay": 25,
+          "alerts": 100,
+          "caught": 97,
+          "laundering": 1992,
+          "recall": 0.048694779116465865,
+          "precision": 0.97,
+          "precision95": {
+            "low": 0.915479219195973,
+            "high": 0.9897456617765851
+          }
+        },
+        {
+          "alertsPerDay": 50,
+          "alerts": 200,
+          "caught": 176,
+          "laundering": 1992,
+          "recall": 0.08835341365461848,
+          "precision": 0.88,
+          "precision95": {
+            "low": 0.8276563857409517,
+            "high": 0.9180206497611246
+          }
+        },
+        {
+          "alertsPerDay": 100,
+          "alerts": 400,
+          "caught": 326,
+          "laundering": 1992,
+          "recall": 0.1636546184738956,
+          "precision": 0.815,
+          "precision95": {
+            "low": 0.7740134235872639,
+            "high": 0.8499936128349371
+          }
+        },
+        {
+          "alertsPerDay": 250,
+          "alerts": 1000,
+          "caught": 603,
+          "laundering": 1992,
+          "recall": 0.30271084337349397,
+          "precision": 0.603,
+          "precision95": {
+            "low": 0.5723357047362359,
+            "high": 0.6328759541549678
+          }
+        }
+      ],
+      "launderingF1": {
+        "threshold": 0.824438214302063,
+        "flagged": 3862,
+        "precision": 0.22734334541688245,
+        "recall": 0.4407630522088353,
+        "f1": 0.29996583532627263
+      },
+      "seed": 2,
+      "trainingSeconds": 1277,
+      "epochsRun": 48,
+      "bestEpoch": 40,
+      "vsGbt": {
+        "difference": 0.031103447498601444,
+        "low": 0.012851038105535943,
+        "high": 0.045894590126711765,
+        "shareAhead": 1.0
+      },
+      "vsMlpFeatures": {
+        "difference": -0.04049470377060732,
+        "low": -0.0555338470099028,
+        "high": -0.028303221732229655,
+        "shareAhead": 0.0
+      }
+    },
+    {
+      "model": "mlp_features",
+      "validationPrAuc": 0.35986514172261136,
+      "testPrAuc": 0.34568121660453877,
+      "testPrAuc95": {
+        "low": 0.3205292382287835,
+        "high": 0.36511995198872915
+      },
+      "alertBudgets": [
+        {
+          "alertsPerDay": 25,
+          "alerts": 100,
+          "caught": 99,
+          "laundering": 1992,
+          "recall": 0.04969879518072289,
+          "precision": 0.99,
+          "precision95": {
+            "low": 0.9455124752390653,
+            "high": 0.9982326134344526
+          }
+        },
+        {
+          "alertsPerDay": 50,
+          "alerts": 200,
+          "caught": 196,
+          "laundering": 1992,
+          "recall": 0.09839357429718876,
+          "precision": 0.98,
+          "precision95": {
+            "low": 0.9497121344948062,
+            "high": 0.9921956998236058
+          }
+        },
+        {
+          "alertsPerDay": 100,
+          "alerts": 400,
+          "caught": 359,
+          "laundering": 1992,
+          "recall": 0.18022088353413654,
+          "precision": 0.8975,
+          "precision95": {
+            "low": 0.8638958898314886,
+            "high": 0.9235415608917652
+          }
+        },
+        {
+          "alertsPerDay": 250,
+          "alerts": 1000,
+          "caught": 573,
+          "laundering": 1992,
+          "recall": 0.2876506024096386,
+          "precision": 0.573,
+          "precision95": {
+            "low": 0.5421198333410192,
+            "high": 0.6033214394653678
+          }
+        }
+      ],
+      "launderingF1": {
+        "threshold": 0.6976494193077087,
+        "flagged": 1044,
+        "precision": 0.5526819923371648,
+        "recall": 0.2896586345381526,
+        "f1": 0.3801054018445323
+      },
+      "seed": 2,
+      "trainingSeconds": 148,
+      "epochsRun": 66,
+      "bestEpoch": 58,
+      "vsGbt": {
+        "difference": 0.07159815126920877,
+        "low": 0.060623843105380236,
+        "high": 0.08564183829646894,
+        "shareAhead": 1.0
+      }
+    },
+    {
+      "model": "gnn_features",
+      "validationPrAuc": 0.4347855389596969,
+      "testPrAuc": 0.3311897938140911,
+      "testPrAuc95": {
+        "low": 0.306254407566931,
+        "high": 0.3533053165534118
+      },
+      "alertBudgets": [
+        {
+          "alertsPerDay": 25,
+          "alerts": 100,
+          "caught": 98,
+          "laundering": 1992,
+          "recall": 0.04919678714859438,
+          "precision": 0.98,
+          "precision95": {
+            "low": 0.9299868370580063,
+            "high": 0.9944981477650318
+          }
+        },
+        {
+          "alertsPerDay": 50,
+          "alerts": 200,
+          "caught": 178,
+          "laundering": 1992,
+          "recall": 0.0893574297188755,
+          "precision": 0.89,
+          "precision95": {
+            "low": 0.8390720169908702,
+            "high": 0.9262280983928396
+          }
+        },
+        {
+          "alertsPerDay": 100,
+          "alerts": 400,
+          "caught": 334,
+          "laundering": 1992,
+          "recall": 0.1676706827309237,
+          "precision": 0.835,
+          "precision95": {
+            "low": 0.7954710126340742,
+            "high": 0.8681555181641397
+          }
+        },
+        {
+          "alertsPerDay": 250,
+          "alerts": 1000,
+          "caught": 614,
+          "laundering": 1992,
+          "recall": 0.30823293172690763,
+          "precision": 0.614,
+          "precision95": {
+            "low": 0.5834442946391768,
+            "high": 0.6436831724831261
+          }
+        }
+      ],
+      "launderingF1": {
+        "threshold": 0.8316010236740112,
+        "flagged": 3498,
+        "precision": 0.24671240708976558,
+        "recall": 0.43323293172690763,
+        "f1": 0.3143897996357013
+      },
+      "seed": 3,
+      "trainingSeconds": 1530,
+      "epochsRun": 48,
+      "bestEpoch": 40,
+      "vsGbt": {
+        "difference": 0.05710672847876108,
+        "low": 0.04060145302917724,
+        "high": 0.07166678718066323,
+        "shareAhead": 1.0
+      },
+      "vsMlpFeatures": {
+        "difference": 0.007256711811454708,
+        "low": -0.00853223711074367,
+        "high": 0.021013218738304706,
+        "shareAhead": 0.79
+      }
+    },
+    {
+      "model": "mlp_features",
+      "validationPrAuc": 0.3407092038757218,
+      "testPrAuc": 0.3239330820026364,
+      "testPrAuc95": {
+        "low": 0.3005631111085941,
+        "high": 0.3438523954497611
+      },
+      "alertBudgets": [
+        {
+          "alertsPerDay": 25,
+          "alerts": 100,
+          "caught": 98,
+          "laundering": 1992,
+          "recall": 0.04919678714859438,
+          "precision": 0.98,
+          "precision95": {
+            "low": 0.9299868370580063,
+            "high": 0.9944981477650318
+          }
+        },
+        {
+          "alertsPerDay": 50,
+          "alerts": 200,
+          "caught": 187,
+          "laundering": 1992,
+          "recall": 0.09387550200803213,
+          "precision": 0.935,
+          "precision95": {
+            "low": 0.8919799625008207,
+            "high": 0.9616240123502404
+          }
+        },
+        {
+          "alertsPerDay": 100,
+          "alerts": 400,
+          "caught": 350,
+          "laundering": 1992,
+          "recall": 0.1757028112449799,
+          "precision": 0.875,
+          "precision95": {
+            "low": 0.8389801748486139,
+            "high": 0.9038853447016257
+          }
+        },
+        {
+          "alertsPerDay": 250,
+          "alerts": 1000,
+          "caught": 533,
+          "laundering": 1992,
+          "recall": 0.267570281124498,
+          "precision": 0.533,
+          "precision95": {
+            "low": 0.5020099293217437,
+            "high": 0.5637374953715546
+          }
+        }
+      ],
+      "launderingF1": {
+        "threshold": 0.7401195168495178,
+        "flagged": 1169,
+        "precision": 0.4798973481608212,
+        "recall": 0.2816265060240964,
+        "f1": 0.35495096488453015
+      },
+      "seed": 3,
+      "trainingSeconds": 92,
+      "epochsRun": 40,
+      "bestEpoch": 32,
+      "vsGbt": {
+        "difference": 0.049850016667306374,
+        "low": 0.03820293232221212,
+        "high": 0.06672916142479571,
+        "shareAhead": 1.0
+      }
+    },
+    {
+      "model": "gnn_features",
+      "validationPrAuc": 0.36712052469614276,
+      "testPrAuc": 0.26000686497389564,
+      "testPrAuc95": {
+        "low": 0.24074101185527247,
+        "high": 0.27817542243267773
+      },
+      "alertBudgets": [
+        {
+          "alertsPerDay": 25,
+          "alerts": 100,
+          "caught": 94,
+          "laundering": 1992,
+          "recall": 0.04718875502008032,
+          "precision": 0.94,
+          "precision95": {
+            "low": 0.8752303146877748,
+            "high": 0.9722142547333433
+          }
+        },
+        {
+          "alertsPerDay": 50,
+          "alerts": 200,
+          "caught": 177,
+          "laundering": 1992,
+          "recall": 0.08885542168674698,
+          "precision": 0.885,
+          "precision95": {
+            "low": 0.8333517476611362,
+            "high": 0.9221368277817569
+          }
+        },
+        {
+          "alertsPerDay": 100,
+          "alerts": 400,
+          "caught": 300,
+          "laundering": 1992,
+          "recall": 0.15060240963855423,
+          "precision": 0.75,
+          "precision95": {
+            "low": 0.7053220081939279,
+            "high": 0.7899216715062317
+          }
+        },
+        {
+          "alertsPerDay": 250,
+          "alerts": 1000,
+          "caught": 505,
+          "laundering": 1992,
+          "recall": 0.2535140562248996,
+          "precision": 0.505,
+          "precision95": {
+            "low": 0.47405144035460534,
+            "high": 0.5359102906595307
+          }
+        }
+      ],
+      "launderingF1": {
+        "threshold": 0.8647767901420593,
+        "flagged": 2742,
+        "precision": 0.23048869438366157,
+        "recall": 0.3172690763052209,
+        "f1": 0.2670046472327841
+      },
+      "seed": 4,
+      "trainingSeconds": 870,
+      "epochsRun": 24,
+      "bestEpoch": 16,
+      "vsGbt": {
+        "difference": -0.014076200361434366,
+        "low": -0.03056936280526797,
+        "high": 0.0040575376035762445,
+        "shareAhead": 0.055
+      },
+      "vsMlpFeatures": {
+        "difference": -0.018014573011012724,
+        "low": -0.029454869751688012,
+        "high": -0.0051294204896265615,
+        "shareAhead": 0.0
+      }
+    },
+    {
+      "model": "mlp_features",
+      "validationPrAuc": 0.3244446606828931,
+      "testPrAuc": 0.27802143798490836,
+      "testPrAuc95": {
+        "low": 0.2575258630670922,
+        "high": 0.2977360704587496
+      },
+      "alertBudgets": [
+        {
+          "alertsPerDay": 25,
+          "alerts": 100,
+          "caught": 97,
+          "laundering": 1992,
+          "recall": 0.048694779116465865,
+          "precision": 0.97,
+          "precision95": {
+            "low": 0.915479219195973,
+            "high": 0.9897456617765851
+          }
+        },
+        {
+          "alertsPerDay": 50,
+          "alerts": 200,
+          "caught": 186,
+          "laundering": 1992,
+          "recall": 0.09337349397590361,
+          "precision": 0.93,
+          "precision95": {
+            "low": 0.8859442178331628,
+            "high": 0.9578482170770813
+          }
+        },
+        {
+          "alertsPerDay": 100,
+          "alerts": 400,
+          "caught": 304,
+          "laundering": 1992,
+          "recall": 0.15261044176706828,
+          "precision": 0.76,
+          "precision95": {
+            "low": 0.7157987516945628,
+            "high": 0.7992546751936034
+          }
+        },
+        {
+          "alertsPerDay": 250,
+          "alerts": 1000,
+          "caught": 485,
+          "laundering": 1992,
+          "recall": 0.24347389558232932,
+          "precision": 0.485,
+          "precision95": {
+            "low": 0.45414030643565373,
+            "high": 0.515974500521938
+          }
+        }
+      ],
+      "launderingF1": {
+        "threshold": 0.6940288543701172,
+        "flagged": 1203,
+        "precision": 0.4172901080631754,
+        "recall": 0.2520080321285141,
+        "f1": 0.3142410015649452
+      },
+      "seed": 4,
+      "trainingSeconds": 52,
+      "epochsRun": 24,
+      "bestEpoch": 16,
+      "vsGbt": {
+        "difference": 0.003938372649578359,
+        "low": -0.01091144123482413,
+        "high": 0.017420203713539785,
+        "shareAhead": 0.745
+      }
+    },
+    {
+      "model": "gnn_features",
+      "validationPrAuc": 0.43369879405524886,
+      "testPrAuc": 0.3058036888484772,
+      "testPrAuc95": {
+        "low": 0.28283363373000553,
+        "high": 0.32683703036746614
+      },
+      "alertBudgets": [
+        {
+          "alertsPerDay": 25,
+          "alerts": 100,
+          "caught": 89,
+          "laundering": 1992,
+          "recall": 0.04467871485943775,
+          "precision": 0.89,
+          "precision95": {
+            "low": 0.8136853697209698,
+            "high": 0.9374586804477487
+          }
+        },
+        {
+          "alertsPerDay": 50,
+          "alerts": 200,
+          "caught": 173,
+          "laundering": 1992,
+          "recall": 0.08684738955823293,
+          "precision": 0.865,
+          "precision95": {
+            "low": 0.8107074954488287,
+            "high": 0.9055349202307972
+          }
+        },
+        {
+          "alertsPerDay": 100,
+          "alerts": 400,
+          "caught": 326,
+          "laundering": 1992,
+          "recall": 0.1636546184738956,
+          "precision": 0.815,
+          "precision95": {
+            "low": 0.7740134235872639,
+            "high": 0.8499936128349371
+          }
+        },
+        {
+          "alertsPerDay": 250,
+          "alerts": 1000,
+          "caught": 592,
+          "laundering": 1992,
+          "recall": 0.2971887550200803,
+          "precision": 0.592,
+          "precision95": {
+            "low": 0.5612430287912437,
+            "high": 0.6220528218688605
+          }
+        }
+      ],
+      "launderingF1": {
+        "threshold": 0.9564554691314697,
+        "flagged": 2535,
+        "precision": 0.28994082840236685,
+        "recall": 0.3689759036144578,
+        "f1": 0.32471835652750164
+      },
+      "seed": 5,
+      "trainingSeconds": 2550,
+      "epochsRun": 64,
+      "bestEpoch": 56,
+      "vsGbt": {
+        "difference": 0.031720623513147195,
+        "low": 0.013897661471829926,
+        "high": 0.04918240542844695,
+        "shareAhead": 1.0
+      },
+      "vsMlpFeatures": {
+        "difference": 0.013699155954696729,
+        "low": 6.544895089896196e-05,
+        "high": 0.027109460945487777,
+        "shareAhead": 0.975
+      }
+    },
+    {
+      "model": "mlp_features",
+      "validationPrAuc": 0.3357850661407082,
+      "testPrAuc": 0.29210453289378047,
+      "testPrAuc95": {
+        "low": 0.2676800228589951,
+        "high": 0.3120881890826096
+      },
+      "alertBudgets": [
+        {
+          "alertsPerDay": 25,
+          "alerts": 100,
+          "caught": 90,
+          "laundering": 1992,
+          "recall": 0.045180722891566265,
+          "precision": 0.9,
+          "precision95": {
+            "low": 0.8256326956323347,
+            "high": 0.9447714583868639
+          }
+        },
+        {
+          "alertsPerDay": 50,
+          "alerts": 200,
+          "caught": 181,
+          "laundering": 1992,
+          "recall": 0.09086345381526105,
+          "precision": 0.905,
+          "precision95": {
+            "low": 0.8563973488560237,
+            "high": 0.9383373863501365
+          }
+        },
+        {
+          "alertsPerDay": 100,
+          "alerts": 400,
+          "caught": 305,
+          "laundering": 1992,
+          "recall": 0.15311244979919678,
+          "precision": 0.7625,
+          "precision95": {
+            "low": 0.7184227068794935,
+            "high": 0.8015831568056742
+          }
+        },
+        {
+          "alertsPerDay": 250,
+          "alerts": 1000,
+          "caught": 524,
+          "laundering": 1992,
+          "recall": 0.26305220883534136,
+          "precision": 0.524,
+          "precision95": {
+            "low": 0.4930127051149756,
+            "high": 0.5548036037528778
+          }
+        }
+      ],
+      "launderingF1": {
+        "threshold": 0.8016349673271179,
+        "flagged": 1113,
+        "precision": 0.4797843665768194,
+        "recall": 0.2680722891566265,
+        "f1": 0.34396135265700484
+      },
+      "seed": 5,
+      "trainingSeconds": 116,
+      "epochsRun": 31,
+      "bestEpoch": 23,
+      "vsGbt": {
+        "difference": 0.018021467558450466,
+        "low": 0.0035575638996964477,
+        "high": 0.033258681888054004,
+        "shareAhead": 0.995
+      }
+    }
+  ]
+}

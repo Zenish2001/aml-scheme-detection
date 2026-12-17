@@ -18,7 +18,7 @@ help:
 	@echo "make gnn-setup   a Python environment for the GNN baseline, in gnn/.venv"
 	@echo "make gnn-test    the GNN module's tests"
 	@echo "make gnn         trains the GNN baselines against Stage 1; writes results/gnn.json (about 75 minutes)"
-	@echo "make gnn-seeds   the GNN and its no-graph twin on 5 more seeds, compared with Stage 1 on the same resamples (several hours)"
+	@echo "make gnn-seeds   the GNN and its no-graph twin on 5 more seeds, compared with Stage 1 on the same resamples (about 2 hours)"
 
 test:
 	$(SBT) test

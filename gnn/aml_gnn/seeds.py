@@ -6,7 +6,7 @@ mlp_features, on SEEDS fixed before any of them ran, with a higher epoch cap, an
 the same resampled test payments (metrics.paired_bootstrap). Nothing here is tuned on the test days: each run still
 keeps the epoch with the best validation PR-AUC, and Sep 6 picks every threshold.
 
-Run from the repository root, after Stage1Main (several hours on a laptop):
+Run from the repository root, after Stage1Main (about 2 hours on an Apple-silicon GPU):
   make gnn-seeds   (or gnn/.venv/bin/python -m aml_gnn.seeds)
 """
 from __future__ import annotations
