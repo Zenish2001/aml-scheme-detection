@@ -105,9 +105,11 @@ class ExplainSpec extends AnyFlatSpec with Matchers {
     ScoringModel.fromText("numeric a\ntree 1.0\nsplit 0 0.5\nleaf -1.0\nleaf 1.0\n").map(_.hasCovers) shouldBe Right(false)
   }
 
-  "FeatureWords" should "have words for every input the model uses" in {
-    val inputs = scala.io.Source.fromFile("data/models/stage1-trees.txt").getLines().filter(_.startsWith("numeric ")).map(_.stripPrefix("numeric ")).toSeq
-    assume(inputs.nonEmpty, "no exported model")
-    inputs.filterNot(FeatureWords.Labels.contains) shouldBe empty
+  "FeatureWords" should "have words for every feature the engine computes" in {
+    val p = RawPayment(1, 0, "1", "A", "2", "B", 100, "US Dollar", 100, "US Dollar", "ACH")
+    // hourOfDay is computed but kept out of the model (decision 24); the other 34 are its inputs.
+    val features = FeatureEngine.run(Iterator(p), Map("US Dollar" -> 1.0), Set.empty).next()._2.keySet - "hourOfDay"
+    features.size shouldBe 34
+    features.filterNot(FeatureWords.Labels.contains) shouldBe empty
   }
 }
