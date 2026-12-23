@@ -4,6 +4,7 @@ import aml.common.{CategoryNode, Leaf, ScoringModel, SplitNode, TreeNode, Weight
 import org.apache.spark.ml.PipelineModel
 import org.apache.spark.ml.classification.GBTClassificationModel
 import org.apache.spark.ml.feature.{StringIndexerModel, VectorAssembler}
+import org.apache.spark.ml.tree.NodeCover
 import org.apache.spark.ml.tree.{CategoricalSplit, ContinuousSplit, InternalNode, LeafNode, Node}
 import org.apache.spark.sql.DataFrame
 import org.apache.spark.sql.functions.col
@@ -23,11 +24,12 @@ object ModelExport {
   }
 
   private def convert(node: Node): TreeNode = node match {
-    case leaf: LeafNode => Leaf(leaf.prediction)
+    case leaf: LeafNode => Leaf(leaf.prediction, NodeCover.of(leaf))
     case inner: InternalNode =>
+      val cover = NodeCover.of(inner)   // training rows that reached the node, for the explanations (aml.common.Explain)
       inner.split match {
-        case s: ContinuousSplit  => SplitNode(s.featureIndex, s.threshold, convert(inner.leftChild), convert(inner.rightChild))
-        case s: CategoricalSplit => CategoryNode(s.featureIndex, s.leftCategories.toSet, convert(inner.leftChild), convert(inner.rightChild))
+        case s: ContinuousSplit  => SplitNode(s.featureIndex, s.threshold, convert(inner.leftChild), convert(inner.rightChild), cover)
+        case s: CategoricalSplit => CategoryNode(s.featureIndex, s.leftCategories.toSet, convert(inner.leftChild), convert(inner.rightChild), cover)
       }
   }
 

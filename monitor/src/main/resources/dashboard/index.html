@@ -1193,6 +1193,7 @@
     row('Dates', s.first === s.last ? `${s.first} UTC` : `${s.first} to ${s.last} UTC`);
     row('Rails', s.formats.map(f => `${f.format} ${f.count}`).join(', '));
     row('Reason codes', s.reasons.length ? s.reasons.map(r => `${r.text} (${r.count})`).join('; ') : 'None matched');
+    if ((s.drivers || []).length) row('Model drivers', s.drivers.slice(0, 3).map(d => `${d.label} (${d.count})`).join('; '));
     const note = el('p', 'muted small', 'Drafted automatically from the alerts. Check every fact, add your own findings, and decide whether a report is warranted; it is not filed from here.');
     const tools = el('div', 'case-actions');
     const narrative = el('p', 'narrative', s.narrative);
@@ -1226,7 +1227,8 @@
       ...(shapeCaveat(c) ? [`Shape caveat: ${shapeCaveat(c)}`] : []), `Data: ${sourceName(source)}${/\.csv$/i.test(source) ? ' (uploaded file)' : ' (IBM simulated payments)'}`,
       `Accounts: ${s.accounts}, at ${s.banks} bank${s.banks === 1 ? '' : 's'}`, `Payments: ${s.payments}, ${dollars.format(s.totalUsd)} in all`,
       `Dates: ${s.first === s.last ? s.first : `${s.first} to ${s.last}`} UTC`, `Rails: ${s.formats.map(f => `${f.format} ${f.count}`).join(', ')}`,
-      `Reason codes: ${s.reasons.length ? s.reasons.map(r => `${r.text} (${r.count})`).join('; ') : 'none matched'}`, '', 'Narrative (draft)', line, s.narrative, '',
+      `Reason codes: ${s.reasons.length ? s.reasons.map(r => `${r.text} (${r.count})`).join('; ') : 'none matched'}`,
+      ...((s.drivers || []).length ? [`Model drivers: ${s.drivers.slice(0, 3).map(d => `${d.label} (${d.count})`).join('; ')}`] : []), '', 'Narrative (draft)', line, s.narrative, '',
       'Payments', line, ...rows, ...(notes.length ? ['', 'Analyst notes', line, ...notes] : []), '',
       `Drafted by the AML monitor on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC. Scores are signals for review, not proof. Review before filing.`].join('\n');
     const link = el('a'); link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
@@ -1290,6 +1292,12 @@
       s.reasons.forEach(r => { const li = el('li'); const n = el('div', 'lift'); n.append(el('b', null, `${r.count}`), ` of ${ps.length}`); li.append(el('div', 't', r.text), n); ul.append(li); });
       rc.append(ul);
     } else rc.append(el('p', 'muted', 'No reason code matched any of its alerts: the model flagged them from combinations of features.'));
+    if ((s.drivers || []).length) {
+      rc.append(el('div', 'section-title', 'What raised the model’s scores most'));
+      const ul = el('ul', 'reasons');
+      s.drivers.slice(0, 5).forEach(d => { const li = el('li'); const n = el('div', 'lift'); n.append(el('b', null, `${d.count}`), ` of ${ps.length}`); li.append(el('div', 't', `${d.label.charAt(0).toUpperCase()}${d.label.slice(1)}`), n); ul.append(li); });
+      rc.append(ul, el('p', 'muted small', 'How many of the case’s alerts had each input among the three that raised their score most.'));
+    }
     parts.push(rc);
 
     // The network, the timeline and the trace, all linked
@@ -1766,7 +1774,21 @@
     } else {
       why.push(el('p', 'muted', 'No reason code matched: the model flagged it from a combination of its features. On the test days, alerts without a reason code were usually labelled normal.'));
     }
-    parts.push(evidence('Source 2', 'The model’s reason codes', 'rules/reasons.rules · lift measured on Sep 1–5', why));
+    const drivers = a.drivers || [];
+    if (drivers.length) {
+      why.push(el('div', 'section-title', 'What raised this score most'));
+      const ul = el('ul', 'reasons'), most = Math.max(...drivers.map(d => d.push));
+      drivers.forEach(d => {
+        const li = el('li');
+        const odds = el('div', 'lift'); odds.append(el('b', null, `×${Math.exp(d.push).toFixed(1)}`), ' odds');
+        const lb = el('div', 'lb'), fill = el('i'); fill.style.width = `${Math.max(4, 100 * d.push / most)}%`; lb.append(fill);
+        li.append(el('div', 't', `${d.label.charAt(0).toUpperCase()}${d.label.slice(1)}: ${d.value}`), odds, lb);
+        li.title = `This input multiplied the odds the model gives this payment by ${Math.exp(d.push).toFixed(1)}, against an average training payment (exact Shapley values of the trees).`;
+        ul.append(li);
+      });
+      why.push(ul, el('p', 'muted small', 'Worked out from the model’s own trees: each input’s exact share of the score, so together they add up to it.'));
+    }
+    parts.push(evidence('Source 2', 'The model’s reason codes', 'rules/reasons.rules · lift measured on Sep 1–5 · drivers from the trees', why));
 
     // 3. Hand-written rules, independent of the model
     const rulesBody = a.rules === null

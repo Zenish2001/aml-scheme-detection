@@ -1,13 +1,13 @@
 package aml.batch
 
-import aml.common.ScoringModel
+import aml.common.{Explain, ScoringModel}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.{Files, Paths}
 import org.apache.spark.ml.PipelineModel
 import org.apache.spark.sql.functions._
 
 /** Part 7a: exports the Stage 1 model's trees to a text file, reads them back, checks the plain-Scala model gives
-  * exactly Spark's scores on a sample of the test days, and measures how fast it scores one payment.
+  * exactly Spark's scores on a sample of the test days, and measures how fast it scores one payment, and explains one.
   *
   * Run it from the sbt shell, after Stage1Main:  batch/runMain aml.batch.ModelExportMain
   */
@@ -54,6 +54,16 @@ object ModelExportMain {
       println(f"\nTime to score one payment, without Spark: median ${micros(0.5)}%.1f microseconds, " +
         f"95th percentile ${micros(0.95)}%.1f, 99th ${micros(0.99)}%.1f")
       println(f"That's about ${1e6 / micros(0.5)}%,.0f payments a second on one core.")
+
+      // 4. Explanations (decision 64): each node's cover is exported, and each payment's contributions add up to its score
+      println(s"\nEvery node has its count of training rows: ${model.hasCovers}")
+      val vectors = inputs.map(model.vector)
+      val gaps    = vectors.map(x => math.abs(Explain(model, x).logOdds - 2.0 * model.margin(x)))
+      println(f"Explanations adding up to the score: largest gap ${gaps.max}%.2e in log-odds (expected under 1e-9)")
+      (1 to 3).foreach(_ => vectors.foreach(Explain(model, _)))
+      val explainNanos = vectors.map { x => val t = System.nanoTime(); Explain(model, x); System.nanoTime() - t }.sorted
+      println(f"Time to explain one payment: median ${explainNanos(explainNanos.size / 2) / 1000.0}%.1f microseconds, " +
+        f"95th percentile ${explainNanos((explainNanos.size * 0.95).toInt) / 1000.0}%.1f (only alerts are explained)")
     } finally spark.stop()
   }
 }

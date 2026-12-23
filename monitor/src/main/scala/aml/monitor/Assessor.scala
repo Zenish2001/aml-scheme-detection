@@ -1,6 +1,6 @@
 package aml.monitor
 
-import aml.common.{Reasons, Rule, Rules, ScoringModel}
+import aml.common.{Driver, Explain, Reasons, Rule, Rules, ScoringModel}
 import scala.io.Source
 import scala.util.Using
 
@@ -26,14 +26,18 @@ object MonitorSettings {
 }
 
 /** What the monitor decided about one payment: its score, whether it's an alert, the reasons (with their lifts),
-  * and how long the decision took, in nanoseconds.
+  * how long the decision took, in nanoseconds, and for an alert, the inputs that raised its score most (decision 64).
   */
-final case class Decision(payment: LivePayment, score: Double, isAlert: Boolean, reasons: Seq[(String, Double)], nanos: Long)
+final case class Decision(payment: LivePayment, score: Double, isAlert: Boolean, reasons: Seq[(String, Double)], nanos: Long,
+                          drivers: Seq[Driver] = Nil)
 
 /** Scores each payment with the exported trees, and explains each alert with the kept reasons, strongest first.
   * The same plain-Scala code as the batch side: ScoringModel, Rules.matches and Reasons.render.
   */
 final class Assessor(model: ScoringModel, threshold: Double, reasons: Seq[(Rule, Double)]) {
+
+  /** Whether alerts can be explained: the model file needs node covers (ModelExportMain writes them). */
+  val explains: Boolean = model.hasCovers
 
   def assess(p: LivePayment): Decision = assessAt(p, threshold)
 
@@ -45,7 +49,10 @@ final class Assessor(model: ScoringModel, threshold: Double, reasons: Seq[(Rule,
     val explained =
       if (!alert) Nil
       else reasons.collect { case (r, lift) if Rules.matches(r.condition, p.features) => Reasons.render(r.name, p.features) -> lift }
-    Decision(p, score, alert, explained, System.nanoTime() - start)
+    val nanos = System.nanoTime() - start
+    // explained after the clock stops: about 2 ms, for alerts only, so the decision's time stays the model's
+    val drivers = if (alert && explains) Explain.drivers(model, p.features) else Nil
+    Decision(p, score, alert, explained, nanos, drivers)
   }
 }
 

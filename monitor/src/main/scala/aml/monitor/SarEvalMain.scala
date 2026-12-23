@@ -17,6 +17,7 @@ object SarEval {
     val method    = SarCheck.Methods.map(_._1).find(m => !f.formats(m)).getOrElse("Wire")
     val total     = Sar.money(f.summary.totalUsd)
     val tooMany   = Iterator.from(f.accounts.size + 5).find(n => !f.reasonNumbers(n.toDouble)).get   // a reason may quote a count
+    val driver    = SarCheck.DriverPhrases.find(d => !f.drivers(d) && !text.toLowerCase(Locale.ROOT).contains(d.toLowerCase(Locale.ROOT))).get
     Seq(
       "amount"    -> (if (text.contains(total)) text.replace(total, Sar.money(f.summary.totalUsd * 1.37 + 1000)) else text + s" One payment was for ${Sar.money(f.summary.totalUsd * 1.37 + 1000)}."),
       "account"   -> (text + " Account 0999|DEADBEEF0 also received funds."),
@@ -26,7 +27,8 @@ object SarEval {
       "time"      -> (text + s" One payment was made at $otherTime."),
       "count"     -> (text + s" The money moved through $tooMany accounts."),
       "method"    -> (text + s" One payment was sent by $method."),
-      "overclaim" -> (text + " This proves the money was laundered."))
+      "overclaim" -> (text + " This proves the money was laundered."),
+      "driver"    -> (text + s" What raised the model's scores most included $driver."))
   }
 }
 
@@ -105,6 +107,12 @@ object SarEvalMain {
       lines.map(l => assessor.assess(parse(l))).filter(_.isAlert).toVector
     }
     val all   = CaseKeeper.summarize(alerts).cases
+    // Which inputs most often raised an alert's score most, for laundering and normal alerts apart
+    def leading(ds: Seq[Decision]) = ds.flatMap(_.drivers.headOption.map(_.label)).groupBy(identity).toSeq
+      .map { case (l, xs) => l -> xs.size }.sortBy { case (l, n) => (-n, l) }.take(5)
+    val leadJson = Seq("laundering" -> alerts.filter(_.payment.isLaundering), "normal" -> alerts.filterNot(_.payment.isLaundering)).map { case (k, ds) =>
+      s"${q(k)}: ${leading(ds).map { case (l, n) => s"""{"label":${q(l)},"alerts":$n}""" }.mkString("[", ",", "]")}"
+    }.mkString("{", ", ", "}")
     val cases = opts.sample.fold(opts.limit.fold(all)(all.take))(n => sample(all, n))
     println(f"${alerts.size}%,d alerts in ${all.size}%,d cases; drafting ${cases.size}%,d")
     val facts = cases.map(SarFacts.of)
@@ -165,7 +173,9 @@ object SarEvalMain {
       s"""{
          |  "run": {"finishedAt": ${q(Instant.now().toString)}, "replay": ${q(opts.replay)}, "selection": ${q(opts.sample.fold(opts.limit.fold("every case")(n => s"the $n largest cases"))(n => s"$n cases at random, seed $HeldOutSeed"))}, "promptFingerprint": ${q(fingerprint(SarPrompt.System))}},
          |  "cases": {"all": ${all.size}, "drafted": ${cases.size}, "alerts": ${alerts.size}},
-         |  "checks": ${q("every account, bank, amount, date, time, count and payment method must be in the case; the total and the dates must be given; no claims of proof; plain paragraphs of 25 to 400 words")},
+         |  "checks": ${q("every account, bank, amount, date, time, count, payment method and model driver must be in the case; the total and the dates must be given; no claims of proof; plain paragraphs of 25 to 400 words")},
+         |  "explained": ${q(if (assessor.explains) "every alert, with the inputs that raised its score most (decision 64)" else "no: the model file has no node covers")},
+         |  "topDriverOfAlerts": $leadJson,
          |  "template": {"passedEveryCheck": ${facts.size - templateFails.size}, "of": ${facts.size}},
          |  "plantedErrors": {"caught": ${planted.count(_._2)}, "of": ${planted.size}, "byKind": ${plantedByKind.map { case (k, c, n) => s"""${q(k)}: {"caught": $c, "of": $n}""" }.mkString("{", ", ", "}")}},
          |  "model": $modelJson

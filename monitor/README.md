@@ -43,7 +43,7 @@ flowchart LR
 |---|---|
 | `LiveDashboard.scala` | The web server and the paced stream; pause, speed and threshold controls; uploads |
 | `LiveMonitor.scala` | The same stream at full speed, for timing, writing alerts as JSON lines |
-| `Assessor.scala` | Scores a payment with the plain-Scala trees and explains alerts with the kept reasons |
+| `Assessor.scala` | Scores a payment with the plain-Scala trees and explains alerts with the kept reasons and the inputs that raised their score most |
 | `CaseKeeper.scala` | An actor holding every alert; groups alerts sharing an account within 3 days into cases, named by shape |
 | `RuleEngine.scala` | An actor applying `rules/aml.rules` to every payment, counting what each rule catches |
 | `Sar.scala` | A SAR-style summary of a case: accounts, banks, payments, total, dates, reasons, and a paragraph |
@@ -107,4 +107,4 @@ Any other Ollama model works: `AML_SAR_MODEL=llama3.1:8b make dashboard`. `AML_O
 
 ## Tests
 
-`sbt monitor/test` runs 39 tests: the assessor, both actors (with Akka's typed test kit), the SAR summary, the narrative checker and local-model writer (against a stand-in Ollama server), the replay reader and the dashboard's JSON.
+`sbt monitor/test` runs 41 tests: the assessor, both actors (with Akka's typed test kit), the SAR summary, the narrative checker and local-model writer (against a stand-in Ollama server), the replay reader and the dashboard's JSON.

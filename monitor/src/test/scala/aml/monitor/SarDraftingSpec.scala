@@ -84,7 +84,7 @@ class SarDraftingSpec extends AnyFlatSpec with Matchers {
 
   "SarEval.plant" should "plant errors of every kind, each of which the checker catches" in {
     val planted = SarEval.plant(facts, good)
-    planted.map(_._1).toSet shouldBe Set("amount", "account", "bank", "date", "date in words", "time", "count", "method", "overclaim")
+    planted.map(_._1).toSet shouldBe Set("amount", "account", "bank", "date", "date in words", "time", "count", "method", "overclaim", "driver")
     planted.foreach { case (kind, text) => SarCheck.check(text, facts).map(_.kind) should contain(kind.takeWhile(_ != ' ')) }
   }
 
@@ -174,5 +174,38 @@ class SarDraftingSpec extends AnyFlatSpec with Matchers {
     s shouldBe s.sorted
     s.distinct.size shouldBe 100
     SarEvalMain.sample(1 to 7, 100) shouldBe (1 to 7)
+  }
+
+  "Model drivers" should "add up across a case, reach the prompt and the template, and be checked in a narrative" in {
+    import aml.common.{Driver, FeatureWords}
+    def d(f: String, push: Double) = Driver(f, FeatureWords.label(f), "x", push)
+    val explained = c.copy(alerts = Seq(
+      c.alerts(0).copy(drivers = Seq(d("pairPayments7d", 2.0), d("receiverRecv24hParties", 1.0))),
+      c.alerts(1).copy(drivers = Seq(d("receiverRecv24hParties", 3.0))),
+      c.alerts(2).copy(drivers = Seq(d("pairPayments7d", 0.5)))))
+    val f = SarFacts.of(explained)
+    f.summary.drivers shouldBe Seq(FeatureWords.label("receiverRecv24hParties") -> 2, FeatureWords.label("pairPayments7d") -> 2)
+    SarPrompt.user(f) should include("What raised the model's scores most (in how many of the 3 alerts): " +
+      "how many different accounts paid the receiver in the past 24 hours (2)")
+    f.summary.narrative should include("What raised the model's scores most: how many different accounts paid the receiver")
+    SarCheck.check(f.summary.narrative, f) shouldBe empty
+    val wrong = good + " What raised the scores most was how much the sender paid out in the past 24 hours."
+    SarCheck.check(wrong, f).map(_.kind) shouldBe Seq("driver")
+    SarCheck.check(good + " It led with earlier payments from the sender to the same receiver in the past 7 days.", f) shouldBe empty
+  }
+
+  "The assessor" should "explain alerts only, and keep the explanation out of the decision's time" in {
+    import aml.common.{Leaf, ScoringModel, SplitNode, WeightedTree}
+    val model = ScoringModel(Seq("amountPaidUsd"), Seq("ACH"),
+      Seq(WeightedTree(1.0, SplitNode(0, 5000.0, Leaf(-2.0, 90), Leaf(2.0, 10), 100))))
+    val a = new Assessor(model, 0.5, Nil)
+    a.explains shouldBe true
+    def pay(usd: Double) = LivePayment(1, 1, "2022-09-07 00:01", "001|A1", "002|B1", "ACH", isLaundering = false, scheme = None,
+      features = Map("amountPaidUsd" -> usd, "format" -> "ACH"))
+    a.assess(pay(9000)).drivers.map(_.feature) shouldBe Seq("amountPaidUsd")
+    a.assess(pay(9000)).drivers.head.value shouldBe "$9,000"
+    a.assess(pay(100)).drivers shouldBe empty
+    new Assessor(model.copy(trees = Seq(WeightedTree(1.0, SplitNode(0, 5000.0, Leaf(-2.0), Leaf(2.0))))), 0.5, Nil)
+      .assess(pay(9000)).drivers shouldBe empty
   }
 }
