@@ -4,17 +4,19 @@ import scala.annotation.tailrec
 import scala.io.Source
 import scala.util.Using
 
-/** A node of a decision tree. */
-sealed trait TreeNode
+/** A node of a decision tree. `cover` is how many training payments reached it (0 when not known), which the
+  * explanations need (Explain) and scoring doesn't.
+  */
+sealed trait TreeNode { def cover: Double }
 
 /** Goes left when the feature is at most the threshold, as in Spark. */
-final case class SplitNode(feature: Int, threshold: Double, left: TreeNode, right: TreeNode) extends TreeNode
+final case class SplitNode(feature: Int, threshold: Double, left: TreeNode, right: TreeNode, cover: Double = 0.0) extends TreeNode
 
 /** Goes left when the feature's value is one of the left categories (used for the 0/1 payment-format inputs). */
-final case class CategoryNode(feature: Int, leftCategories: Set[Double], left: TreeNode, right: TreeNode) extends TreeNode
+final case class CategoryNode(feature: Int, leftCategories: Set[Double], left: TreeNode, right: TreeNode, cover: Double = 0.0) extends TreeNode
 
 /** The tree's answer, when a payment reaches this node. */
-final case class Leaf(value: Double) extends TreeNode
+final case class Leaf(value: Double, cover: Double = 0.0) extends TreeNode
 
 final case class WeightedTree(weight: Double, root: TreeNode)
 
@@ -48,39 +50,60 @@ final case class ScoringModel(numeric: Seq[String], formats: Seq[String], trees:
   /** How many nodes the trees have in all. */
   def nodeCount: Int = {
     def count(node: TreeNode): Int = node match {
-      case Leaf(_)                     => 1
-      case SplitNode(_, _, l, r)       => 1 + count(l) + count(r)
-      case CategoryNode(_, _, l, r)    => 1 + count(l) + count(r)
+      case Leaf(_, _)                  => 1
+      case SplitNode(_, _, l, r, _)    => 1 + count(l) + count(r)
+      case CategoryNode(_, _, l, r, _) => 1 + count(l) + count(r)
     }
     trees.map(t => count(t.root)).sum
   }
+
+  /** Whether every node knows how many training payments reached it, as the explanations need. */
+  def hasCovers: Boolean = {
+    def all(node: TreeNode): Boolean = node.cover > 0 && (node match {
+      case Leaf(_, _)                  => true
+      case SplitNode(_, _, l, r, _)    => all(l) && all(r)
+      case CategoryNode(_, _, l, r, _) => all(l) && all(r)
+    })
+    trees.forall(t => all(t.root))
+  }
+
+  /** The name of each input, in order: the numeric features, then `format=<payment format>`. */
+  def inputNames: Seq[String] = numeric ++ formats.map("format=" + _)
 }
 
 /** Writing a model as text and reading it back. The format is one line per item: `numeric <feature>` and
   * `format <payment format>` for the inputs, then for each tree `tree <weight>` and its nodes in order, each node
   * before its left and then its right branch: `split <input> <threshold>`, `category <input> <values>` or
-  * `leaf <value>`. Lines starting with # are comments.
+  * `leaf <value>`, each optionally followed by its cover. Lines starting with # are comments.
   */
 object ScoringModel {
 
   @tailrec
   def predict(node: TreeNode, x: Array[Double]): Double = node match {
-    case Leaf(value)                    => value
-    case SplitNode(f, threshold, l, r)  => predict(if (x(f) <= threshold) l else r, x)
-    case CategoryNode(f, values, l, r)  => predict(if (values.contains(x(f))) l else r, x)
+    case Leaf(value, _)                    => value
+    case SplitNode(f, threshold, l, r, _)  => predict(if (x(f) <= threshold) l else r, x)
+    case CategoryNode(f, values, l, r, _)  => predict(if (values.contains(x(f))) l else r, x)
+  }
+
+  /** The branch a payment takes at a split, and the one it doesn't. */
+  def branches(node: TreeNode, x: Array[Double]): (TreeNode, TreeNode) = node match {
+    case SplitNode(f, threshold, l, r, _)  => if (x(f) <= threshold) (l, r) else (r, l)
+    case CategoryNode(f, values, l, r, _)  => if (values.contains(x(f))) (l, r) else (r, l)
+    case leaf: Leaf                        => (leaf, leaf)
   }
 
   def toText(model: ScoringModel): String = {
     val b = new StringBuilder("# AML Stage 1 model: gradient-boosted trees, exported from Spark by ModelExportMain\n")
     model.numeric.foreach(f => b ++= s"numeric $f\n")
     model.formats.foreach(f => b ++= s"format $f\n")
+    def cover(c: Double) = if (c > 0) s" $c" else ""
     def write(node: TreeNode): Unit = node match {
-      case Leaf(value) => b ++= s"leaf $value\n"
-      case SplitNode(f, threshold, l, r) =>
-        b ++= s"split $f $threshold\n"; write(l); write(r)
-      case CategoryNode(f, values, l, r) =>
+      case Leaf(value, c) => b ++= s"leaf $value${cover(c)}\n"
+      case SplitNode(f, threshold, l, r, c) =>
+        b ++= s"split $f $threshold${cover(c)}\n"; write(l); write(r)
+      case CategoryNode(f, values, l, r, c) =>
         val listed = if (values.isEmpty) "-" else values.toSeq.sorted.mkString(",")
-        b ++= s"category $f $listed\n"; write(l); write(r)
+        b ++= s"category $f $listed${cover(c)}\n"; write(l); write(r)
     }
     model.trees.foreach { t => b ++= s"tree ${t.weight}\n"; write(t.root) }
     b.toString
@@ -103,11 +126,14 @@ object ScoringModel {
       val (line, n) = lines(pos)
       pos += 1
       line.split(" ").toList match {
-        case List("leaf", v)        => Leaf(number(v, n))
-        case List("split", f, t)    => SplitNode(index(f, n), number(t, n), node(), node())
-        case List("category", f, c) =>
-          val values = if (c == "-") Set.empty[Double] else c.split(",").map(number(_, n)).toSet
-          CategoryNode(index(f, n), values, node(), node())
+        case "leaf" :: v :: c if c.size <= 1        => Leaf(number(v, n), c.headOption.fold(0.0)(number(_, n)))
+        case "split" :: f :: t :: c if c.size <= 1  =>
+          val (feature, threshold, cover) = (index(f, n), number(t, n), c.headOption.fold(0.0)(number(_, n)))
+          val left = node(); SplitNode(feature, threshold, left, node(), cover)
+        case "category" :: f :: v :: c if c.size <= 1 =>
+          val values = if (v == "-") Set.empty[Double] else v.split(",").map(number(_, n)).toSet
+          val (feature, cover) = (index(f, n), c.headOption.fold(0.0)(number(_, n)))
+          val left = node(); CategoryNode(feature, values, left, node(), cover)
         case _ => fail(n, s"expected a node (split, category or leaf), found: $line")
       }
     }
@@ -129,9 +155,9 @@ object ScoringModel {
       val model  = ScoringModel(numeric.result(), formats.result(), trees.result())
       val inputs = model.numeric.size + model.formats.size
       def check(node: TreeNode): Unit = node match {
-        case Leaf(_) => ()
-        case SplitNode(f, _, l, r)    => if (f >= inputs) throw new Mistake(s"a split uses input $f, but there are only $inputs"); check(l); check(r)
-        case CategoryNode(f, _, l, r) => if (f >= inputs) throw new Mistake(s"a split uses input $f, but there are only $inputs"); check(l); check(r)
+        case Leaf(_, _) => ()
+        case SplitNode(f, _, l, r, _)    => if (f >= inputs) throw new Mistake(s"a split uses input $f, but there are only $inputs"); check(l); check(r)
+        case CategoryNode(f, _, l, r, _) => if (f >= inputs) throw new Mistake(s"a split uses input $f, but there are only $inputs"); check(l); check(r)
       }
       if (model.trees.isEmpty) Left("the text has no trees")
       else { model.trees.foreach(t => check(t.root)); Right(model) }

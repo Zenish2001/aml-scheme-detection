@@ -8,6 +8,7 @@ Code used by both the batch side and the live side, so both give exactly the sam
 | `Rules.scala` | Evaluates a parsed rule on one payment's features |
 | `Reasons.scala` | Turns matching rules into reasons, filling in values such as `{senderMinutesSinceReceived}` |
 | `ScoringModel.scala` | Reads the exported gradient-boosted trees and scores a payment, identical to Spark |
+| `Explain.scala` | Exact TreeSHAP: how much each input raised or lowered one payment's score, in words (decision 64) |
 | `FeatureEngine.scala` | Computes all 34 features one payment at a time, identical to Spark on 16,896,285 values |
 | `Cases.scala` | Groups alerts into cases and names each by its shape (fan-out, fan-in, cycle and so on) |
 | `IbmCsv.scala` | Reads a CSV in IBM's format, for the dashboard's uploads |
@@ -45,4 +46,4 @@ The features are the columns described in [docs/data.md](../docs/data.md). A rul
 
 ## Tests
 
-`sbt common/test` runs 38 tests: the parser (including bad input), rule evaluation, reasons, the tree model, the feature engine, cases and the CSV reader.
+`sbt common/test` runs 46 tests: the parser (including bad input), rule evaluation, reasons, the tree model, its explanations (against brute-force Shapley values), the feature engine, cases and the CSV reader.

@@ -28,7 +28,7 @@ class DashboardSpec extends AnyFlatSpec with Matchers {
     val a = alert(1, "A", "B", real = true, Map("amountPaidUsd" -> 7500.0, "pairPayments7d" -> 0.0, "format" -> "ACH"))
     Dashboard.alertJson(a.copy(reasons = Seq("New payee" -> 1.7))) shouldBe
       """{"txnId":1,"time":"2022-09-07 00:01","sender":"A","receiver":"B","amountUsd":7500.0,"format":"ACH","score":0.99,""" +
-        """"reasons":[{"text":"New payee","lift":1.7}],"facts":{"pairPayments7d":0.0},"isLaundering":true,"scheme":null,"rules":[]}"""
+        """"reasons":[{"text":"New payee","lift":1.7}],"drivers":[],"facts":{"pairPayments7d":0.0},"isLaundering":true,"scheme":null,"rules":[]}"""
   }
 
   it should "list the hand-written rules the payment also matches, as separate evidence" in {
@@ -49,7 +49,7 @@ class DashboardSpec extends AnyFlatSpec with Matchers {
       """{"key":3,"scheme":"RANDOM","why":"a chain of payments through 2 accounts","payments":[""" +
         """{"txnId":3,"time":"2022-09-07 00:03","sender":"X","receiver":"Y","amountUsd":100.0,"format":"ACH","score":0.99,"real":true}],""")
     one should include(""""sar":{"accounts":2,"banks":2,"payments":1,"totalUsd":100.0,"first":"2022-09-07 00:03",""")
-    one should include(""""formats":[{"format":"ACH","count":1}],"reasons":[],"narrative":"On 2022-09-07 00:03, 2 accounts""")
+    one should include(""""formats":[{"format":"ACH","count":1}],"reasons":[],"drivers":[],"narrative":"On 2022-09-07 00:03, 2 accounts""")
   }
 
   "Dashboard.rulesJson" should "write the rule-engine actor's counts, the model first" in {

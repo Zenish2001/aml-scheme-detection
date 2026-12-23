@@ -68,9 +68,14 @@ object Dashboard {
     val scheme  = p.scheme.map(quote).getOrElse("null")
     s"""{"txnId":${p.txnId},"time":${quote(p.time)},"sender":${quote(p.sender)},"receiver":${quote(p.receiver)},""" +
       s""""amountUsd":${number(p.features.getOrElse("amountPaidUsd", null))},"format":${quote(p.format)},"score":${d.score},""" +
-      s""""reasons":$reasons,"facts":$facts,"isLaundering":${p.isLaundering},"scheme":$scheme,""" +
+      s""""reasons":$reasons,"drivers":${driversJson(d.drivers)},"facts":$facts,"isLaundering":${p.isLaundering},"scheme":$scheme,""" +
       s""""rules":${rules.map(quote).mkString("[", ",", "]")}}"""
   }
+
+  /** The inputs that raised an alert's score most, strongest first; `push` is in log-odds (decision 64). */
+  def driversJson(ds: Seq[aml.common.Driver]): String =
+    ds.map(x => s"""{"feature":${quote(x.feature)},"label":${quote(x.label)},"value":${quote(x.value)},"push":${x.push}}""")
+      .mkString("[", ",", "]")
 
   /** The largest cases first. A case's key is its first alert's transaction, which stays the same as it grows. */
   def casesJson(summary: CaseKeeper.Summary, limit: Int = 25): String =
@@ -95,8 +100,9 @@ object Dashboard {
   def sarJson(s: SarSummary): String = {
     val formats = s.formats.map { case (f, n) => "{\"format\":" + quote(f) + ",\"count\":" + n + "}" }.mkString("[", ",", "]")
     val reasons = s.reasons.map { case (t, n) => "{\"text\":" + quote(t) + ",\"count\":" + n + "}" }.mkString("[", ",", "]")
+    val drivers = s.drivers.map { case (t, n) => "{\"label\":" + quote(t) + ",\"count\":" + n + "}" }.mkString("[", ",", "]")
     s"""{"accounts":${s.accounts.size},"banks":${s.banks.size},"payments":${s.payments},"totalUsd":${s.totalUsd},""" +
-      s""""first":${quote(s.first)},"last":${quote(s.last)},"formats":$formats,"reasons":$reasons,""" +
+      s""""first":${quote(s.first)},"last":${quote(s.last)},"formats":$formats,"reasons":$reasons,"drivers":$drivers,""" +
       s""""narrative":${quote(s.narrative)}}"""
   }
 

@@ -18,6 +18,8 @@ final case class SarFacts(summary: SarSummary, payments: Seq[CasePayment]) {
   val dates: Set[String]    = payments.map(_.time.take(10)).toSet
   val times: Set[String]    = payments.map(_.time.slice(11, 16)).filter(_.nonEmpty).toSet
   val formats: Set[String]  = payments.map(_.format).toSet
+  /** The model's drivers for any of the case's alerts, as FeatureWords writes them (decision 64). */
+  val drivers: Set[String]  = summary.drivers.map(_._1).toSet
 
   /** Each account's total sent and received, for accounts in more than one payment. */
   val sentBy: Seq[(String, Int, Double)]     = byAccount(_.sender)
@@ -60,6 +62,7 @@ object SarPrompt {
       |- Copy account IDs, dollar amounts and dates exactly as they are written in the facts, with the $ sign.
       |- Begin with when the payments were made (the first and last date, written as in the facts) and the total moved in all, written as in the facts.
       |- Then say what happened, between which accounts, and why the payments were flagged.
+      |- If you say what raised the model's scores, use only the phrases listed for it, copied exactly.
       |- Say the activity appears consistent with the pattern. Never say laundering is proven, certain or confirmed.
       |- Write 120 to 220 words in one or two plain paragraphs: no headings, no lists, no markdown.""".stripMargin
 
@@ -82,6 +85,9 @@ object SarPrompt {
       payments.mkString("\n"),
       s"Payment methods: ${s.formats.map { case (fmt, n) => s"$fmt $n" }.mkString(", ")}",
       s"Reasons the alerts were raised: $reasons") ++
+      (if (s.drivers.isEmpty) Nil
+       else Seq(s"What raised the model's scores most (in how many of the ${s.payments} alerts): " +
+         s.drivers.take(Sar.MaxDrivers).map { case (label, n) => s"$label ($n)" }.mkString("; "))) ++
       (if (totals.nonEmpty) Seq(s"Totals by account: $totals") else Nil) ++
       Seq("", "Write the narrative.")
   }.mkString("\n")
@@ -90,7 +96,8 @@ object SarPrompt {
 }
 
 /** Checks a narrative against its case: every account, bank, amount, date, time, count and payment method it
-  * states must be in the facts, it must give the total and the dates, and it mustn't claim more than an alert can.
+  * states must be in the facts, every model driver it names must have led one of the case's alerts, it must give the
+  * total and the dates, and it mustn't claim more than an alert can.
   */
 object SarCheck {
 
@@ -117,6 +124,10 @@ object SarCheck {
   private val Markdown  = """(?m)^\s*(#{1,6}\s|[-*•]\s|\d+\.\s)|\*\*""".r
   private val Words     = Map("one" -> 1, "two" -> 2, "three" -> 3, "four" -> 4, "five" -> 5, "six" -> 6, "seven" -> 7,
     "eight" -> 8, "nine" -> 9, "ten" -> 10, "eleven" -> 11, "twelve" -> 12)
+
+  /** Driver phrases a narrative can be held to: all but the two that read as ordinary words. */
+  val DriverPhrases: Seq[String] =
+    aml.common.FeatureWords.Labels.toSeq.collect { case (f, label) if f != "format" && f != "amountPaidUsd" => label }.sortBy(-_.length)
 
   val MinWords = 25
   val MaxWords = 400
@@ -179,6 +190,10 @@ object SarCheck {
       if ((n < 1 || n > most) && !f.reasonNumbers.contains(n.toDouble))
         ps += Problem("count", s"\"${m.matched}\", but the case has $most $noun")
     }
+
+    val lower = text.toLowerCase(Locale.ROOT)
+    DriverPhrases.filter(d => lower.contains(d.toLowerCase(Locale.ROOT)) && !f.drivers(d))
+      .foreach(d => ps += Problem("driver", s"names \"$d\", which raised none of the case's alerts' scores most"))
 
     Methods.collect { case (method, pattern) if !f.formats.contains(method) && pattern.r.findFirstIn(text).nonEmpty => method }
       .foreach(m => ps += Problem("method", s"names $m, which no payment in the case used"))
