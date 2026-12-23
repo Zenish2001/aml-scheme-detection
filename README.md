@@ -10,7 +10,7 @@ A solo project by Zenish Borad, built while taking CSYE 7200 Big-Data Systems En
 
 **Status:** milestones M1–M5 are done and released (`v0.1-ingest` to `v0.5-live-monitor`), plus the "if I finish on time" extras: analyst hours, SAR-style summaries, a rule-engine actor, live features identical to Spark, checking your own file, analyst triage, an analyst console in four views (live monitor, alerts, cases, results), a GNN baseline, SAR narratives from a free local model, and exact explanations of every alert. Remaining: M6, the write-up and demo.
 
-![The live monitor view after replaying all of HI-Small's test days: 1.8 million payments, 284 alerts, 82.7% labelled laundering](docs/console-live.png)
+![The live monitor view after replaying all of HI-Small's test days: 1.8 million payments, 335 alerts, 88.7% labelled laundering](docs/console-live.png)
 
 **Contents:** [Results](#headline-results-hi-small-test-days-sep-710-never-seen-in-training) · [Dashboard](#the-live-dashboard) · [Acceptance criteria](#acceptance-criteria-from-the-proposal) · [Data](#data) · [Limits](#limits) · [How it works](#how-it-works) · [Run it](#run-it) · [Documentation](#documentation) · [Acknowledgements](#acknowledgements)
 
@@ -71,9 +71,10 @@ An analyst's console, served by Akka HTTP, with alerts pushed as server-sent eve
 
 | Alerts | Cases | Results |
 |---|---|---|
-| [![The alert queue filtered to labelled laundering, with a $9,594 fan-out alert open beside it](docs/console-alerts.png)](docs/console-alerts.png) | [![The case list, largest first, with an 18-alert cycle case open](docs/console-cases.png)](docs/console-cases.png) | [![Measured results against the proposal's targets](docs/console-results.png)](docs/console-results.png) |
+| [![The alert queue, all 335 alerts, with a $9,594 ACH alert open beside it](docs/console-alerts.png)](docs/console-alerts.png) | [![The case list, largest first, with the 21-alert cycle case open](docs/console-cases.png)](docs/console-cases.png) | [![Measured results against the proposal's targets](docs/console-results.png)](docs/console-results.png) |
+| [![What raised the $9,594 alert's score most: the payment method (ACH, ×37.0 odds), 4 currencies used by the sender in 24 hours (×13.9) and no earlier payments to this receiver in 7 days (×3.6)](docs/console-alert-drivers.png)](docs/console-alert-drivers.png) | [![What raised the model's scores most across the 21-alert cycle case: the payment method in 21 of 21 alerts, the receiver paying the sender back within 7 days in 20](docs/console-case-drivers.png)](docs/console-case-drivers.png) | |
 
-Screenshots from a full replay of HI-Small's test days (Sep 7–10), at 100,000 payments a second, with one alert and one case open. Click one to see it full size.
+Screenshots from a full replay of HI-Small's test days (Sep 7–10), at 100,000 payments a second, with one alert and one case open. The second row shows each one's drivers: the inputs that raised the score most, each as its exact share of the score (decision 64). Click one to see it full size.
 
 The API, the actors and the keyboard shortcuts are in [monitor/README.md](monitor/README.md).
 

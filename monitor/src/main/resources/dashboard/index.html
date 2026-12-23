@@ -2308,22 +2308,22 @@
 
     out.push(rcard('Precision at a daily alert budget', '', [['', HI], ['', 'Test Sep 7–10'], ['measured', 'Measured']], [
       ...hbars([
-        { label: 'Top 25 alerts a day', value: 93.0, kind: 'model', note: 'second run on a laptop: 95%' },
-        { label: 'Top 100 alerts a day', value: 84.5, kind: 'model', note: 'second run: 76.3%; 82–87% on each test day' },
-        { label: 'Top 250 alerts a day', value: 47.7, kind: 'model', note: 'second run: not recorded' },
+        { label: 'Top 25 alerts a day', value: 93.0, kind: 'model', note: '95% interval 86.3–96.6%' },
+        { label: 'Top 100 alerts a day', value: 84.5, kind: 'model', note: '95% interval 80.6–87.7%; 82–87% on each test day' },
+        { label: 'Top 250 alerts a day', value: 47.7, kind: 'model', note: '95% interval 44.6–50.8%' },
         { label: 'Best single rule', value: 7.35, text: '7.35%', kind: 'base', note: 'passed on within an hour, by ACH, to a new payee' }
       ], { title: 'Precision of the model’s top alerts per day', max: 100, ticks: [0, 25, 50, 75, 100], tickFmt: v => `${v}%`, fmt: P, target: 10, targetLabel: '≥ 10% of top 100', valueHead: 'Precision' })
-    ], '<b>Sources:</b> decisions 22, 26, 33 and the README’s second run (Dec 2026). Spark sampling varies by machine, so a re-run gave 95% at 25 a day and 76.3% at 100 a day.'));
+    ], '<b>Sources:</b> <code>results/stage1.json</code> and decisions 22, 26, 33 and 60. Intervals are Wilson 95% intervals over the alerts at each budget.'));
 
     out.push(rcard('Ranking quality: PR-AUC', '', [['', HI], ['', 'Test Sep 7–10'], ['measured', 'Measured'], ['missing', 'PR curve not recorded']], [
       ...hbars([
-        { label: 'Stage 1 model (run reported)', value: 0.269, kind: 'model' },
-        { label: 'Stage 1 model (second run)', value: 0.253, kind: 'model' },
-        { label: 'Logistic regression (second run)', value: 0.098, kind: 'base' },
+        { label: 'Stage 1 model, exact', value: 0.274, kind: 'model', note: '95% interval 0.253–0.296' },
+        { label: 'Stage 1 model, Spark’s binned evaluator', value: 0.269, kind: 'model' },
+        { label: 'Logistic regression, Spark’s evaluator', value: 0.098, kind: 'base' },
         { label: 'Random guessing', value: 0.001, kind: 'base' }
       ], { title: 'Area under the precision–recall curve', max: 0.3, ticks: [0, 0.1, 0.2, 0.3], fmt: v => v.toFixed(3), target: 0.1225, targetLabel: '+25% over LR', valueHead: 'PR-AUC' }),
       (() => { const p = el('p', 'muted small'); p.style.padding = '0 16px 10px'; p.textContent = 'The batch programs report the area under the curve, not its points, so the curve itself isn’t drawn. Per test day, PR-AUC ranged 0.23–0.37 (each day’s value not recorded). Including the Sep 11–18 tail would lift it to 0.391, which is why the tail is always reported apart.'; return p; })()
-    ], '<b>Sources:</b> decisions 22, 33 and the README acceptance table (0.253 against 0.098 is the same run: 158% higher, target 25%).'));
+    ], '<b>Sources:</b> <code>results/stage1.json</code> and decisions 22, 33, 59 and 60. Against logistic regression, both from Spark’s evaluator: 0.269 against 0.098, 174% higher (target 25%). The 0.253 once reported as a second run was the same model with a different training sample, and falls inside the interval (decision 59).'));
 
     out.push(rcard('Model against rules, at the same number of alerts', 'full', [['', HI], ['', 'Test Sep 7–10'], ['measured', 'Measured'], ['target', 'Target 2×']], [
       ...hbars([
@@ -2417,7 +2417,7 @@
       ['Alert precision', '≥ 10% of top 100 a day', '84.5%', 'HI-Small test', 'met'],
       ['Model against rules', '2× at equal volume, where possible (revised; was 2× everywhere)', '3.08×, 5.10×, 12.14×; 1.48× against “new payee, over $5,000”', 'HI-Small test', 'short'],
       ['Analyst workload', '≥ 30% fewer hours than rules', '64–96% fewer', 'HI-Small test', 'met'],
-      ['Stage 1 ranking', 'PR-AUC ≥ 25% over logistic regression', '0.253 against 0.098 (+158%)', 'HI-Small test', 'met'],
+      ['Stage 1 ranking', 'PR-AUC ≥ 25% over logistic regression', '0.269 against 0.098 (+174%)', 'HI-Small test', 'met'],
       ['Scheme classification', 'macro F1 ≥ baseline + 0.2', '0.315 (≈0.04 baseline); 0.938 from case shapes', 'HI-Small test', 'met'],
       ['Case reports', '95% within 2 s', '54.9 µs at the 95th percentile', 'HI-Small replay', 'met'],
       ['Real-data check', 'graph features capture Elliptic’s neighbour signal (revised; was +10% PR-AUC)', '111% of it (0.792 against 0.791)', 'Elliptic', 'met'],
